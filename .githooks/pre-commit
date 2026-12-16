@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Antes de todo commit: testes unitários da web e do robots (~15 s).
+# Emergência: git commit --no-verify (e rode `npm run test:unit` logo depois).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+npm run --silent test:unit

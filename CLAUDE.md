@@ -263,3 +263,17 @@ OPENAI_API_KEY / OPENAI_MODEL   # modelo de visão (default gpt-4o-mini)
 RPA_HEADLESS / RPA_BROWSER_CHANNEL / RPA_SLOWMO / RPA_DEVTOOLS   # debug/execução
 COST_PER_APPLICATION  # custo em créditos por candidatura
 ```
+
+---
+
+## Qualidade: hooks e testes
+
+Hooks em `.githooks/` (o `npm install` liga via `prepare`; à mão: `git config core.hooksPath .githooks`):
+
+| Hook | Roda | Tempo |
+|---|---|---|
+| `pre-commit` | `npm run test:unit` (web `*.test.ts` + robots pytest) | ~15 s |
+| `pre-push` | `npm run check-types` + `npm run test:regression` (unitários + fila da nuvem num Postgres descartável em Docker) | ~30 s |
+| `post-commit` | atualiza `.claude/handoff.md` em background | — |
+
+Skills do projeto (substituem as do Central de Notas aqui): `apliquefy-testes` (unitário), `apliquefy-regressao` (integração/E2E) e `apliquefy-arquitetura` (camadas e onde cada coisa mora).

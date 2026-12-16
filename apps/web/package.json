@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "next typegen && tsc --noEmit",
+    "test:unit": "tsx --test \"app/**/*.test.ts\" \"backend/**/*.test.ts\"",
+    "test:integration": "tsx backend/cloud-queue.int.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.5",
@@ -40,6 +42,7 @@
     "eslint": "^9.39.1",
     "postcss": "^8.4.31",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.21.0",
     "typescript": "5.9.2"
   }
 }

@@ -4,7 +4,7 @@
  *   docker run -d --rm --name apliquefy-nuvem-test -e POSTGRES_PASSWORD=test \
  *     -e POSTGRES_DB=apliquefy -p 127.0.0.1:55432:5432 postgres:16-alpine
  *   (cd ../../packages/database && DATABASE_URL=$URL npx prisma migrate deploy)
- *   DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/apliquefy npx tsx backend/cloud-queue.test.ts
+ *   DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/apliquefy npx tsx backend/cloud-queue.int.ts   (ou: npm run test:regression, que faz tudo isso)
  *
  * Trava o que é dinheiro ou exclusividade: o claim pega cada item uma vez só, o débito
  * da nuvem usa o preço do servidor e é idempotente, e o token interno não aceita parecido.

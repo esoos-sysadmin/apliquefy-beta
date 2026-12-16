@@ -8,7 +8,11 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
     "handoff": "bash scripts/handoff.sh",
-    "graph": "graphify"
+    "graph": "graphify",
+    "test:unit": "npm run test:unit -w web && npm run test:robots",
+    "test:robots": "cd apps/robots && uv run python -m pytest -q",
+    "test:regression": "bash scripts/regression.sh",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@types/node": "^25.2.3",
