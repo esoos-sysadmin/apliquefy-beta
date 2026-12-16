@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from rpa_engine.cloud.adapters.base import Field, classify_page_text, standard_value
+from rpa_engine.cloud.adapters.base import (
+    Field, SolverState, classify_page_text, observe_solver, standard_value, wait_captcha_solved,
+)
 from rpa_engine.cloud.adapters.greenhouse import greenhouse_ids, precheck
 from rpa_engine.cloud.answers import Answerer, fit, match_option
 from rpa_engine.cloud.browser import session_payload
@@ -183,3 +185,55 @@ def test_classify_ignores_markers_already_on_the_form() -> None:
     assert classify_page_text("https://x", before + " Apply", baseline=before) is None
     assert classify_page_text("https://x/confirmation", before, baseline=before) == "submitted"
     assert classify_page_text("https://x", before + " Application submitted", baseline=before) == "submitted"
+
+
+def test_solver_state_follows_browserbase_console() -> None:
+    st = SolverState()
+    st.on_console("log qualquer da página")
+    assert (st.active, st.last) == (False, None)
+    st.on_console("browserbase-solving-started")
+    assert st.active
+    st.on_console("browserbase-solving-errored")
+    assert not st.active and st.errors == 1
+    st.on_console("browserbase-solving-started")
+    st.on_console("browserbase-solving-finished")
+    assert not st.active and st.errors == 1 and st.last == "browserbase-solving-finished"
+
+
+class _Msg:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+class _FakePage:
+    """Sem frames de captcha: só o estado do solver decide."""
+    frames: list = []
+
+    def __init__(self) -> None:
+        self.handlers: list = []
+
+    def on(self, event: str, cb) -> None:
+        assert event == "console"
+        self.handlers.append(cb)
+
+    def log(self, text: str) -> None:
+        for cb in self.handlers:
+            cb(_Msg(text))
+
+    async def wait_for_timeout(self, ms: int) -> None:
+        pass
+
+
+async def test_wait_captcha_solved_waits_for_solver_and_times_out() -> None:
+    import time
+
+    page = _FakePage()
+    assert await wait_captcha_solved(page, time.monotonic() + 5) == "sem solver observado"
+    observe_solver(page)
+    observe_solver(page)  # idempotente: um listener só
+    assert len(page.handlers) == 1
+    page.log("browserbase-solving-started")
+    why = await wait_captcha_solved(page, time.monotonic() - 1)  # prazo já vencido
+    assert why and "ativo=True" in why
+    page.log("browserbase-solving-finished")
+    assert await wait_captcha_solved(page, time.monotonic() + 5) is None
