@@ -437,7 +437,8 @@ class FormAdapter:
             return f"challenge:captcha antes do envio ({why})"
         await page.locator(self.submit_selector).first.click()
         waited = 0
-        while waited < wait_s:
+        hard_stop = deadline + wait_s  # teto absoluto: a página controla o console e o captcha, o reset não
+        while waited < wait_s and time.monotonic() < hard_stop:
             await page.wait_for_timeout(1_000)
             waited += 1
             if result := classify_page_text(page.url, await page_text(page), self.success, baseline):
