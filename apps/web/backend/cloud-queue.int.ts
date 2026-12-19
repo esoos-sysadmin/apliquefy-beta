@@ -387,6 +387,38 @@ async function main() {
     // apagar a campanha apaga a config (FK RESTRICT)
     assert.equal((await campaignService.deleteCampaign("u1", newCampaign.id)).success, true)
 
+    // ── envio duplicado bloqueado no desktop (POST /api/job-applications) ─────────
+    const dupUrl = "https://www.linkedin.com/jobs/view/777"
+    const create = (userId: string, campaignId: string, jobUrl = dupUrl) =>
+        jobApplicationService.createApplication(userId, { campaignId, platform: "linkedin", jobUrl } as never)
+    const idOf = (r: unknown) => (r as { data: { id: string } }).data.id
+    const r1 = await create("u1", c3.id)
+    assert.equal(r1.success, true)
+    // run anterior caiu com a vaga pending: reaproveita a mesma linha, não cria outra
+    assert.equal(idOf(await create("u1", c3.id)), idOf(r1))
+    // duas chamadas ao mesmo tempo (dois runs): uma linha só (INSERT … ON CONFLICT)
+    const [ra, rb] = await Promise.all([create("u1", c3.id, `${dupUrl}1`), create("u1", c3.id, `${dupUrl}1`)])
+    assert.equal(idOf(ra), idOf(rb))
+    assert.equal(await prisma.jobApplication.count({ where: { userId: "u1", jobUrl: `${dupUrl}1` } }), 1)
+    // a mesma vaga para outro usuário não colide (unique é por usuário)
+    const cLi2 = await prisma.campaign.create({ data: { userId: "u2", name: "li2", platform: "linkedin", status: "active" } })
+    const ru2 = await create("u2", cLi2.id)
+    assert.equal(ru2.success, true)
+    assert.notEqual(idOf(ru2), idOf(r1))
+    // enviada de verdade: a próxima tentativa é recusada (409 na rota; o engine pula a vaga)
+    assert.equal((await jobApplicationService.updateApplication("u1", idOf(r1), { status: "applied" } as never)).success, true)
+    const dup = await create("u1", c3.id)
+    assert.equal(code(dup), "DUPLICATE")
+    assert.equal((await prisma.jobApplication.findUniqueOrThrow({ where: { id: idOf(r1) } })).status, "applied") // não tocou na linha
+    // e a vaga enviada pela nuvem também barra o desktop na mesma URL
+    assert.equal(code(await create("u1", c3.id, p1.canonicalUrl)), "DUPLICATE")
+    // débito repetido da mesma candidatura cobra uma vez só
+    const before = (await prisma.user.findUniqueOrThrow({ where: { id: "u1" } })).credits
+    const deb = { campaignId: c3.id, jobApplicationId: idOf(r1), idempotencyKey: `application:${idOf(r1)}` }
+    await creditsService.debitFlat("u1", deb as never)
+    await creditsService.debitFlat("u1", deb as never)
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: "u1" } })).credits, before - 1)
+
     await prisma.$disconnect()
     console.log("cloud-queue: ok")
 }

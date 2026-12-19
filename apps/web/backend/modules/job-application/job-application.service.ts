@@ -50,16 +50,19 @@ export class JobApplicationService {
             }
 
             // (userId, jobUrl) é único: o usuário já pode ter candidatura nesta vaga.
-            // Upsert em vez de create + catch(P2002): vira um INSERT ... ON CONFLICT, sem
-            // exceção como fluxo de controle e sem o `prisma:error` assustando no log.
+            // O upsert do Prisma NÃO vira INSERT ... ON CONFLICT aqui (update vazio): é
+            // select + insert, e duas chamadas simultâneas na mesma vaga dão P2002 na
+            // segunda. Quem perde a corrida relê a linha que a outra criou.
             // jobUrl é opcional no schema, e índice único no Postgres não colide em NULL —
             // sem URL não há o que reaproveitar, então cai no create simples.
-            const application = job_url
-                ? await prisma.jobApplication.upsert({
-                      where: { userId_jobUrl: { userId, jobUrl: job_url } },
-                      create: data,
-                      update: {}, // já existe: reaproveita a linha sem tocar nela
-                  })
+            const key = job_url ? { userId_jobUrl: { userId, jobUrl: job_url } } : null
+            const application = key
+                ? await prisma.jobApplication
+                      .upsert({ where: key, create: data, update: {} }) // já existe: reaproveita sem tocar
+                      .catch(async (error) => {
+                          if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error
+                          return prisma.jobApplication.findUniqueOrThrow({ where: key })
+                      })
                 : await prisma.jobApplication.create({ data })
 
             // Run anterior caiu no meio: a linha pendente é reaproveitada. Já enviada de
