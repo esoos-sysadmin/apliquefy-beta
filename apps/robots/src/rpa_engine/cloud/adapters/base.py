@@ -14,7 +14,10 @@ o Browserbase resolve o que conseguir (`solveCaptchas`), o resto é do usuário.
 from __future__ import annotations
 
 import logging
+import os
 import re
+import time
+import weakref
 from dataclasses import dataclass
 
 from playwright.async_api import Page
@@ -350,6 +353,52 @@ async def _visible_captcha(page: Page) -> bool:
     return False
 
 
+# O solver do Browserbase (`solveCaptchas`) avisa pelo console da página:
+# browserbase-solving-started | browserbase-solving-finished | browserbase-solving-errored.
+CAPTCHA_WAIT_S = int(os.environ.get("CAPTCHA_WAIT_S", "60"))
+
+
+@dataclass
+class SolverState:
+    active: bool = False
+    last: str | None = None
+    errors: int = 0
+
+    def on_console(self, text: str) -> None:
+        if not text.startswith("browserbase-solving-"):
+            return
+        self.last = text
+        self.active = text == "browserbase-solving-started"
+        if text == "browserbase-solving-errored":
+            self.errors += 1
+
+
+_solvers: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def observe_solver(page: Page) -> None:
+    """Chamar ANTES do primeiro goto/clique. Idempotente."""
+    if page in _solvers:
+        return
+    st = _solvers[page] = SolverState()
+    page.on("console", lambda msg: st.on_console(msg.text))
+
+
+async def wait_captcha_solved(page: Page, deadline: float) -> str | None:
+    """Espera o solver sem tocar na página, até `deadline` (time.monotonic()).
+    None = resolvido; senão o motivo, que vai para o detalhe do desafio (handoff)."""
+    st = _solvers.get(page)
+    if st is None:
+        return "sem solver observado"
+    while True:
+        visible = await _visible_captcha(page)
+        if not st.active and not visible:
+            return None
+        if time.monotonic() >= deadline:
+            return f"solver não resolveu (ativo={st.active}, último={st.last or 'nenhum'}, visível={visible})"
+        await page.wait_for_timeout(500)
+
+
 async def _validation_error(page: Page) -> str | None:
     """Texto do erro de validação do formulário, se o ATS marcou algum campo."""
     try:
@@ -383,13 +432,21 @@ class FormAdapter:
         o reCAPTCHA invisível reprovou ou pediu algo que só o usuário resolve."""
         if baseline is None:
             baseline = await page_text(page)
+        deadline = time.monotonic() + CAPTCHA_WAIT_S  # prazo único para o solver no envio todo
+        if await _visible_captcha(page) and (why := await wait_captcha_solved(page, deadline)):
+            return f"challenge:captcha antes do envio ({why})"
         await page.locator(self.submit_selector).first.click()
-        for _ in range(wait_s):
+        waited = 0
+        hard_stop = deadline + wait_s  # teto absoluto: a página controla o console e o captcha, o reset não
+        while waited < wait_s and time.monotonic() < hard_stop:
             await page.wait_for_timeout(1_000)
+            waited += 1
             if result := classify_page_text(page.url, await page_text(page), self.success, baseline):
                 return result
             if await _visible_captcha(page):
-                return "challenge:captcha"
+                if why := await wait_captcha_solved(page, deadline):
+                    return f"challenge:captcha ({why})"
+                waited = 0  # o solver resolveu: espera a confirmação de novo
         if error := await _validation_error(page):
             return f"validation:{error}"
         return "challenge:sem confirmação"

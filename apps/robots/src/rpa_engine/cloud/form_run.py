@@ -8,7 +8,7 @@ from typing import Awaitable, Callable
 
 from playwright.async_api import async_playwright
 
-from .adapters.base import FormAdapter, FormFiller, page_text
+from .adapters.base import FormAdapter, FormFiller, observe_solver, page_text
 from .answers import Answerer
 from .browser import Browserbase
 from .discovery.canonical import detect_ats
@@ -61,7 +61,9 @@ async def run_form(
             browser = await pw.chromium.connect_over_cdp(session.connect_url)
             try:
                 context = browser.contexts[0] if browser.contexts else await browser.new_context()
+                context.on("page", observe_solver)  # abas novas, antes de qualquer goto
                 page = context.pages[0] if context.pages else await context.new_page()
+                observe_solver(page)
                 await page.goto(url, wait_until="domcontentloaded", timeout=60_000)
                 if not await adapter.check_access(page):
                     return FormResult("blocked", adapter.name)
