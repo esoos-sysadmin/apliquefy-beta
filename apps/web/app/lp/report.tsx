@@ -1107,7 +1107,7 @@ function Done({ s }: Nav) {
                     )}
                 </div>
                 <Link
-                    href="/desktop?tab=como-funciona"
+                    href="/inicio"
                     className="mt-6 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-ap-control bg-ap-purple px-6 font-semibold text-white hover:bg-ap-purple-hover"
                 >
                     Acessar minha conta <ArrowRight size={18} aria-hidden />

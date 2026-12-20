@@ -41,7 +41,7 @@ export async function deleteResume(api: ApiClient, id: string) {
     return api.delete<ApiSuccessResponse<null>>(`/resumes/${id}`);
 }
 
-export async function importResumePdf(api: ApiClient, file: File) {
+export async function importResume(api: ApiClient, file: File) {
     const form = new FormData();
     form.append("file", file);
     const response = await api.postForm<ApiSuccessResponse<ResumeFormData>>("/resumes/import", form);

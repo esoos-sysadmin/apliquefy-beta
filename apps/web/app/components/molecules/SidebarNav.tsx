@@ -1,12 +1,13 @@
 import { NavItem } from "../atoms/NavItem";
-import { BarChart3, CreditCard, FileText, HelpCircle, Lightbulb, Map, Megaphone, MonitorDown } from "lucide-react";
+import { BarChart3, CreditCard, FileText, HelpCircle, Home, Lightbulb, Map, Megaphone, MonitorDown } from "lucide-react";
 
 // Roadmap e sugestões moram no portal do Featurebase, que já serve em pt-BR.
 // O locale vai explícito na URL: sem ele o portal responde 307 pro idioma do browser.
 const FEATUREBASE_URL = "https://apliquefy.featurebase.app/pt-BR";
 
 const navItems = [
-    { href: "/curriculos", label: "Resumes", icon: <FileText size={16} /> },
+    { href: "/inicio", label: "Início", icon: <Home size={16} /> },
+    { href: "/curriculos", label: "Currículos", icon: <FileText size={16} /> },
     { href: "/campanhas", label: "Campanhas", icon: <Megaphone size={16} /> },
     { href: "/relatorios", label: "Relatórios", icon: <BarChart3 size={16} /> },
     { href: "/desktop", label: "Desktop App", icon: <MonitorDown size={16} /> },

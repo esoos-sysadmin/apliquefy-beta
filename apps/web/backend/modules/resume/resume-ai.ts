@@ -154,7 +154,7 @@ export async function analyzeResume(resume: unknown): Promise<ResumeAnalysis> {
 }
 
 // ---------------------------------------------------------------------------
-// Importação de currículo a partir de um PDF
+// Importação de currículo a partir de um PDF ou DOCX
 // ---------------------------------------------------------------------------
 
 // Campo ausente/nulo vira "": PDF de currículo não tem padrão e um campo faltando
@@ -211,7 +211,7 @@ const extractedResumeSchema = z.object({
         .nullish(),
 });
 
-const EXTRACT_PROMPT = `Você extrai dados estruturados de currículos em PDF (qualquer layout, qualquer idioma).
+const EXTRACT_PROMPT = `Você extrai dados estruturados de currículos em PDF ou Word (qualquer layout, qualquer idioma).
 
 Responda SOMENTE com um objeto JSON nesta forma (use "" para o que não achar, nunca invente):
 {
@@ -233,7 +233,7 @@ Responda SOMENTE com um objeto JSON nesta forma (use "" para o que não achar, n
 Regras:
 - Datas SEMPRE no formato YYYY-MM. Se só houver o ano, use YYYY-01.
 - "seniority" e "level" devem ser exatamente um dos valores listados, ou "" se não der para inferir.
-- Não invente empresas, datas, tecnologias ou contatos que não estejam no PDF.
+- Não invente empresas, datas, tecnologias ou contatos que não estejam no currículo.
 - Experiências da mais recente para a mais antiga.
 - Traduza rótulos para português, mas preserve nomes próprios e tecnologias como estão.`;
 
@@ -241,7 +241,7 @@ export function normalizeExtractedResume(raw: unknown): ResumeFormData {
     const parsed = extractedResumeSchema.safeParse(raw);
     if (!parsed.success) {
         console.error("Extração de PDF em formato inesperado", JSON.stringify(parsed.error.format()));
-        throw new Error("A IA retornou um formato inesperado ao ler o PDF");
+        throw new Error("A IA retornou um formato inesperado ao ler o currículo");
     }
 
     const data = parsed.data;
@@ -266,6 +266,25 @@ export async function extractResumeFromPdf(base64: string, filename: string): Pr
                     { type: "file", file: { filename, file_data: `data:application/pdf;base64,${base64}` } },
                     { type: "text", text: "Extraia os dados deste currículo no JSON especificado." },
                 ],
+            },
+        ],
+        0.1,
+    );
+
+    return normalizeExtractedResume(JSON.parse(content));
+}
+
+// teto de texto enviado à IA: um currículo cabe com folga; acima disso é lixo ou abuso
+const MAX_RESUME_TEXT = 40_000;
+
+/** Para formatos que a OpenAI não lê como arquivo (ex.: .docx): manda o texto já extraído. */
+export async function extractResumeFromText(text: string): Promise<ResumeFormData> {
+    const content = await chatJson(
+        [
+            { role: "system", content: EXTRACT_PROMPT },
+            {
+                role: "user",
+                content: `Extraia os dados deste currículo no JSON especificado.\n\n${text.slice(0, MAX_RESUME_TEXT)}`,
             },
         ],
         0.1,

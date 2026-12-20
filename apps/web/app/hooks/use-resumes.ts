@@ -13,7 +13,7 @@ import {
     deleteResume as deleteResumeRequest,
     getResume as getResumeRequest,
     getResumes as getResumesRequest,
-    importResumePdf as importResumePdfRequest,
+    importResume as importResumeRequest,
     translateResume as translateResumeRequest,
     updateResume as updateResumeRequest,
 } from "../client/resume.service";
@@ -80,8 +80,8 @@ export function useResumes() {
             toast.success("Currículo traduzido criado!");
             return created;
         },
-        importResumePdf(file: File) {
-            return withClient(async (api) => importResumePdfRequest(api, file));
+        importResume(file: File) {
+            return withClient(async (api) => importResumeRequest(api, file));
         },
     };
 }

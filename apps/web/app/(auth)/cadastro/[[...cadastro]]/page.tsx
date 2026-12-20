@@ -27,7 +27,7 @@ export default function Cadastro() {
     })
     const [initialValues] = useState(() => (searchParams.get("from") === "lp" ? lpContact() : {}))
 
-    const afterSignUpUrl = checkoutQuery ? `/api/checkout/onboarding?${checkoutQuery}` : "/desktop?tab=como-funciona"
+    const afterSignUpUrl = checkoutQuery ? `/api/checkout/onboarding?${checkoutQuery}` : "/inicio"
 
     return (
         <div className="cadastro flex justify-center mt-4">
