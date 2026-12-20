@@ -4,8 +4,11 @@ import { inflateRawSync } from "node:zlib";
 // põe nome e contato no cabeçalho, então ele entra também.
 const TEXT_PART = /^word\/(header\d*|document|footer\d*)\.xml$/;
 const PART_ORDER = (name: string) => (name.includes("header") ? 0 : name.includes("document") ? 1 : 2);
-// teto do XML descomprimido: barra zip bomb (um .docx real de currículo tem poucos KB)
-const MAX_PART_BYTES = 20 * 1024 * 1024;
+// Tetos contra zip bomb, somando TODAS as partes: um zip forjado pode ter milhares de
+// entradas apontando para o mesmo trecho comprimido. Um currículo real tem poucos KB e
+// meia dúzia de cabeçalhos/rodapés.
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+const MAX_TEXT_PARTS = 30;
 
 // ponytail: leitor de zip mínimo (diretório central, stored/deflate, sem zip64 nem criptografia)
 // para não puxar dependência. Se aparecer .docx que ele não abre, trocar por `mammoth`.
@@ -14,6 +17,7 @@ function readTextParts(zip: Buffer): string[] {
     if (eocd < 0) throw new Error("arquivo não é um .docx (zip) válido");
 
     const parts: { name: string; xml: string }[] = [];
+    let budget = MAX_TOTAL_BYTES;
     let p = zip.readUInt32LE(eocd + 16);
     for (let i = zip.readUInt16LE(eocd + 10); i > 0; i--) {
         if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error("diretório do zip corrompido");
@@ -25,10 +29,16 @@ function readTextParts(zip: Buffer): string[] {
         p += 46 + nameLen + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32);
 
         if (!TEXT_PART.test(name)) continue;
+        if (parts.length >= MAX_TEXT_PARTS) throw new Error("docx com partes de texto demais");
         const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+        if (start + size > zip.length) throw new Error("entrada do zip fora do arquivo");
         const raw = zip.subarray(start, start + size);
-        const data = method === 0 ? raw : method === 8 ? inflateRawSync(raw, { maxOutputLength: MAX_PART_BYTES }) : null;
-        if (data) parts.push({ name, xml: data.toString("utf8") });
+        // inflateRawSync lança RangeError se passar do que sobra do orçamento total
+        const data = method === 0 ? raw : method === 8 ? inflateRawSync(raw, { maxOutputLength: Math.max(budget, 1) }) : null;
+        if (!data) continue;
+        budget -= data.length;
+        if (budget < 0) throw new Error("docx grande demais depois de descomprimido");
+        parts.push({ name, xml: data.toString("utf8") });
     }
 
     if (!parts.some((part) => part.name === "word/document.xml")) throw new Error("o zip não tem word/document.xml");

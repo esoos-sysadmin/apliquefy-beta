@@ -69,4 +69,13 @@ assert.throws(
     /word\/document\.xml/,
 );
 
+// zip bomb: muitas partes de texto é recusado antes de descomprimir tudo
+const many: Record<string, { xml: string; deflate: boolean }> = { "word/document.xml": { xml: p("x"), deflate: true } };
+for (let i = 1; i <= 40; i++) many[`word/header${i}.xml`] = { xml: p("h"), deflate: true };
+assert.throws(() => docxToText(zip(many)), /partes de texto demais/);
+
+// zip bomb: uma parte que estoura o orçamento total descomprimido
+const huge = "<w:p>" + "a".repeat(21 * 1024 * 1024) + "</w:p>";
+assert.throws(() => docxToText(zip({ "word/document.xml": { xml: huge, deflate: true } })));
+
 console.log("ok docx-text");
