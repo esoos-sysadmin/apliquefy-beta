@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../../components/molecules/ConfirmDialog";
 import { ResumeCard } from "../../components/molecules/ResumeCard";
 import { ResumeCardSkeleton } from "../../components/molecules/ResumeCardSkeleton";
 import { useCampaigns } from "../../hooks/use-campaigns";
+import { useFileDrop } from "../../hooks/use-file-drop";
 import { useResumes } from "../../hooks/use-resumes";
 import type { Resume } from "../../types/resume";
 
@@ -21,7 +22,7 @@ export default function ResumesPage() {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const { resumes, isLoading, error, refetch, deleteResume, importResumePdf } = useResumes();
+    const { resumes, isLoading, error, refetch, deleteResume, importResume } = useResumes();
     const { campaigns, refetch: refetchCampaigns } = useCampaigns();
 
     // usadas no aviso de exclusão: são as campanhas que o delete vai desativar
@@ -29,16 +30,19 @@ export default function ResumesPage() {
         ? campaigns.filter((campaign) => campaign.resumeId === resumeToDelete.id)
         : [];
 
-    async function handleImportPdf(event: React.ChangeEvent<HTMLInputElement>) {
+    function handleImportInput(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         // limpa o input antes de qualquer await: sem isso, reenviar o mesmo arquivo
         // depois de um erro não dispara onChange de novo
         event.target.value = "";
-        if (!file) return;
+        if (file) void importFile(file);
+    }
 
+    async function importFile(file: File) {
+        if (isImporting) return;
         setIsImporting(true);
         try {
-            const form = await importResumePdf(file);
+            const form = await importResume(file);
             // handoff pro formulário sem passar o objeto inteiro pela URL
             sessionStorage.setItem(RESUME_IMPORT_STORAGE_KEY, JSON.stringify(form));
             router.push("/curriculos/novo");
@@ -50,6 +54,8 @@ export default function ResumesPage() {
             setIsImporting(false);
         }
     }
+
+    const isDragging = useFileDrop((file) => void importFile(file));
 
     const filteredResumes = [...resumes]
         .filter((resume) => {
@@ -84,6 +90,15 @@ export default function ResumesPage() {
 
     return (
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 text-fg sm:gap-6">
+            {isDragging && !isImporting && (
+                <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sunken/85 px-4 backdrop-blur-sm">
+                    <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-surface px-5 py-10 text-center">
+                        <Upload size={34} className="text-accent" />
+                        <p className="text-lg font-semibold text-fg">Solte para importar</p>
+                        <p className="text-sm text-slate-400">PDF ou DOCX, até 10 MB</p>
+                    </div>
+                </div>
+            )}
             {isImporting && (
                 <div
                     role="status"
@@ -95,7 +110,7 @@ export default function ResumesPage() {
                         <div>
                             <p className="text-lg font-semibold text-fg">Lendo seu currículo...</p>
                             <p className="mt-2 text-sm text-slate-400">
-                                A IA está extraindo os dados do PDF. Isso leva alguns segundos — não feche esta aba.
+                                A IA está extraindo os dados do arquivo. Isso leva alguns segundos — não feche esta aba.
                             </p>
                         </div>
                     </div>
@@ -122,9 +137,9 @@ export default function ResumesPage() {
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept="application/pdf"
+                        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                         className="hidden"
-                        onChange={handleImportPdf}
+                        onChange={handleImportInput}
                     />
                     <button
                         type="button"
@@ -133,7 +148,7 @@ export default function ResumesPage() {
                         className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-3 text-sm font-semibold text-slate-200 sm:w-auto sm:px-5 transition hover:border-accent/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <Upload size={17} />
-                        {isImporting ? "Lendo PDF..." : "Importar PDF"}
+                        {isImporting ? "Lendo currículo..." : "Importar PDF/DOCX"}
                     </button>
                     <Link
                         href="/curriculos/analisar"
