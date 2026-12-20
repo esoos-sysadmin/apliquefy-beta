@@ -1,6 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 
-const DEFAULT_REDIRECT = "/desktop?tab=como-funciona";
+const DEFAULT_REDIRECT = "/inicio";
 
 function isSafeRedirect(value: string | undefined): value is string {
     return typeof value === "string" && value.startsWith("/");

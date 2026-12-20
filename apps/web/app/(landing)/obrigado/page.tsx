@@ -45,7 +45,7 @@ export default function ObrigadoPage() {
                 </div>
 
                 <Link
-                    href="/desktop?tab=como-funciona"
+                    href="/inicio"
                     className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(122,59,255,0.3)] transition hover:bg-accent-hover"
                 >
                     Acessar plataforma
