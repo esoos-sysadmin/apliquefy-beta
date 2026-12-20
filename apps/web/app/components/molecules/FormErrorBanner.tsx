@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { AlertCircle } from "lucide-react";
 import type { FieldError } from "../../lib/format-field-errors";
 
@@ -9,10 +10,17 @@ interface FormErrorBannerProps {
 }
 
 export function FormErrorBanner({ title = "Não foi possível salvar. Corrija os campos abaixo:", errors }: FormErrorBannerProps) {
+    const ref = useRef<HTMLDivElement>(null);
+    // Erro novo a cada salvar falho (o array muda): rola até o aviso para o usuário vê-lo.
+    useEffect(() => {
+        ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [errors]);
+
     if (errors.length === 0) return null;
 
     return (
         <div
+            ref={ref}
             role="alert"
             style={{
                 background: "rgb(var(--c-red-500) / 0.08)",
