@@ -59,6 +59,8 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
     const [form, setForm] = useState<ResumeFormData>(initial.form);
     const [template, setTemplate] = useState<ResumeTemplate>(initial.template);
     const [language, setLanguage] = useState<ResumeLanguage>(initial.language);
+    // Erro por campo, com o caminho completo (`personalInfo.github`, `experience.0.jobArea`):
+    // a validação local e a do servidor caem no mesmo mapa e as seções contornam o campo.
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [apiErrors, setApiErrors] = useState<FieldError[]>([]);
     const [busy, setBusy] = useState<null | "save" | "duplicate" | ResumeLanguage>(null);
@@ -124,7 +126,17 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
         if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     }, []);
 
+    // editar o campo tira o vermelho dele; remover um item da lista limpa a lista toda,
+    // porque os índices dos itens seguintes mudam
+    function clearErrors(match: (path: string) => boolean) {
+        setErrors((current) => {
+            const kept = Object.entries(current).filter(([path]) => !match(path));
+            return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept);
+        });
+    }
+
     function setPersonal(field: string, value: string) {
+        clearErrors((path) => path === `personalInfo.${field}`);
         setForm((f) => ({
             ...f,
             personalInfo: { ...f.personalInfo, [field]: field === "contact" ? formatPhone(value) : value },
@@ -132,6 +144,7 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
     }
 
     function setItem<K extends "experience" | "education" | "idioms">(key: K, index: number, field: string, value: string | boolean) {
+        clearErrors((path) => path === `${key}.${index}.${field}`);
         setForm((f) => {
             const list = [...f[key]] as ResumeFormData[K];
             list[index] = { ...list[index], [field]: value } as ResumeFormData[K][number];
@@ -142,10 +155,10 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
     function validate() {
         const errs: Record<string, string> = {};
         if (!form.title.trim()) errs.title = "O título do currículo é obrigatório";
-        if (!form.personalInfo.name || form.personalInfo.name.length < 3) errs.name = "O nome deve ter ao menos 3 letras";
-        if (!form.personalInfo.jobTitle || form.personalInfo.jobTitle.length < 3) errs.jobTitle = "O cargo deve ter ao menos 3 letras";
-        if (!form.personalInfo.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.personalInfo.email)) errs.email = "Formato de e-mail inválido";
-        if (!form.personalInfo.contact || form.personalInfo.contact.replace(/\D/g, "").length < 8) errs.contact = "Digite um número de contato válido com DDD";
+        if (!form.personalInfo.name || form.personalInfo.name.length < 3) errs["personalInfo.name"] = "O nome deve ter ao menos 3 letras";
+        if (!form.personalInfo.jobTitle || form.personalInfo.jobTitle.length < 3) errs["personalInfo.jobTitle"] = "O cargo deve ter ao menos 3 letras";
+        if (!form.personalInfo.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.personalInfo.email)) errs["personalInfo.email"] = "Formato de e-mail inválido";
+        if (!form.personalInfo.contact || form.personalInfo.contact.replace(/\D/g, "").length < 8) errs["personalInfo.contact"] = "Digite um número de contato válido com DDD";
         setErrors(errs);
         if (Object.keys(errs).length) toast.error("Corrija os campos destacados antes de salvar.");
         return Object.keys(errs).length === 0;
@@ -160,7 +173,9 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
             await action();
         } catch (error) {
             if (error instanceof ApiError && error.status === 400 && error.details) {
-                setApiErrors(flattenZodErrorTree(error.details));
+                const fieldErrors = flattenZodErrorTree(error.details);
+                setApiErrors(fieldErrors);
+                setErrors(Object.fromEntries(fieldErrors.filter((e) => e.path).map((e) => [e.path, e.message])));
             }
         } finally {
             setBusy(null);
@@ -300,7 +315,10 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                             <label style={labelStyle}>Título do currículo *</label>
                             <input
                                 value={form.title}
-                                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                                onChange={(e) => {
+                                    clearErrors((path) => path === "title");
+                                    setForm((f) => ({ ...f, title: e.target.value }));
+                                }}
                                 placeholder="Ex: Currículo Dev Full Stack"
                                 style={inputStyle(!!errors.title)}
                             />
@@ -328,7 +346,11 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                         experience={form.experience}
                         onChange={(i, field, value) => setItem("experience", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, experience: [...f.experience, { ...emptyExperience }] }))}
-                        onRemove={(i) => setForm((f) => ({ ...f, experience: f.experience.filter((_, idx) => idx !== i) }))}
+                        errors={errors}
+                        onRemove={(i) => {
+                            clearErrors((path) => path.startsWith("experience."));
+                            setForm((f) => ({ ...f, experience: f.experience.filter((_, idx) => idx !== i) }));
+                        }}
                     />
 
                     <ResumeSkillsSection
@@ -341,14 +363,22 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                         education={form.education}
                         onChange={(i, field, value) => setItem("education", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, education: [...f.education, { ...emptyEducation }] }))}
-                        onRemove={(i) => setForm((f) => ({ ...f, education: f.education.filter((_, idx) => idx !== i) }))}
+                        errors={errors}
+                        onRemove={(i) => {
+                            clearErrors((path) => path.startsWith("education."));
+                            setForm((f) => ({ ...f, education: f.education.filter((_, idx) => idx !== i) }));
+                        }}
                     />
 
                     <ResumeIdiomsSection
                         idioms={form.idioms}
                         onChange={(i, field, value) => setItem("idioms", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, idioms: [...f.idioms, { ...emptyIdiom }] }))}
-                        onRemove={(i) => setForm((f) => ({ ...f, idioms: f.idioms.filter((_, idx) => idx !== i) }))}
+                        errors={errors}
+                        onRemove={(i) => {
+                            clearErrors((path) => path.startsWith("idioms."));
+                            setForm((f) => ({ ...f, idioms: f.idioms.filter((_, idx) => idx !== i) }));
+                        }}
                     />
 
                     {/* celular: quem rolou o formulário todo salva sem voltar ao topo */}

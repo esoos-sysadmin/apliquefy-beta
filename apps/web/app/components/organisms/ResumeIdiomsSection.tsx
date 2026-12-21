@@ -1,12 +1,13 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, addButtonStyle, addButtonClass, removeButtonStyle, sectionHeaderClass, itemCardClass } from "../../lib/constants/resume-styles";
+import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, errorStyle, addButtonStyle, addButtonClass, removeButtonStyle, sectionHeaderClass, itemCardClass } from "../../lib/constants/resume-styles";
 import { idiomLevelOptions } from "../../lib/constants/resume-form";
 import type { ResumeFormIdiom } from "../../types/resume-form";
 
 export function ResumeIdiomsSection({
     idioms,
+    errors = {},
     isEditing = true,
     onChange,
     onAdd,
@@ -14,6 +15,8 @@ export function ResumeIdiomsSection({
     onUnlock,
 }: {
     idioms: ResumeFormIdiom[];
+    /** chave = caminho completo do campo, ex.: `idioms.0.jobArea` (mesmo formato do erro do servidor) */
+    errors?: Record<string, string>;
     isEditing?: boolean;
     onChange: (index: number, field: string, value: string) => void;
     onAdd: () => void;
@@ -21,6 +24,7 @@ export function ResumeIdiomsSection({
     onUnlock?: () => void;
 }) {
     const frozen = !isEditing;
+    const err = (i: number, field: string) => errors[`idioms.${i}.${field}`];
 
     return (
         <section style={sectionStyle}>
@@ -45,7 +49,8 @@ export function ResumeIdiomsSection({
                     <div className={gridTwoClass}>
                         <div>
                             <label style={labelStyle}>Idioma</label>
-                            <input value={idiom.language} onChange={(e) => onChange(i, "language", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(false, frozen)} placeholder="Ex: Inglês" />
+                            <input value={idiom.language} onChange={(e) => onChange(i, "language", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(!!err(i, "language"), frozen)} placeholder="Ex: Inglês" />
+                            {err(i, "language") && <span style={errorStyle}>{err(i, "language")}</span>}
                         </div>
                         <div>
                             <label style={labelStyle}>Nível</label>
@@ -54,13 +59,14 @@ export function ResumeIdiomsSection({
                                 onChange={(e) => onChange(i, "level", e.target.value)}
                                 onClick={onUnlock}
                                 disabled={frozen}
-                                style={{ ...inputStyle(false, frozen), appearance: "none" }}
+                                style={{ ...inputStyle(!!err(i, "level"), frozen), appearance: "none" }}
                             >
                                 <option value="">Selecione...</option>
                                 {idiomLevelOptions.map((l) => (
                                     <option key={l} value={l}>{l}</option>
                                 ))}
                             </select>
+                            {err(i, "level") && <span style={errorStyle}>{err(i, "level")}</span>}
                         </div>
                     </div>
                 </div>

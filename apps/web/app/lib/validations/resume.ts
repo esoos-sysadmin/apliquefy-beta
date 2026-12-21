@@ -1,9 +1,20 @@
 import { z } from "zod";
 import { resumeLanguages, resumeTemplates } from "../constants/resume-form";
 
+// Link colado sem protocolo ("linkedin.com/in/fulano", como o próprio placeholder sugere)
+// ganha https:// antes de validar; z.url sozinho recusaria e travaria o salvar.
+const profileUrl = (message: string) =>
+    z.preprocess(
+        (value) =>
+            typeof value === "string" && value.trim() && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value.trim())
+                ? `https://${value.trim()}`
+                : value,
+        z.url(message).optional().or(z.literal("")),
+    );
+
 const certificationsSchema = z.object({
     titulo: z.string().min(3, "O título da certificação é muito curto").optional(),
-    link: z.url("Link da certificação inválido").optional().or(z.literal("")),
+    link: profileUrl("Link da certificação inválido"),
 });
 
 const idiomsSchema = z.object({
@@ -23,10 +34,10 @@ const personalInfoSchema = z.object({
     address: z.string().optional(),
     desiredSalary: z.string().optional(),
     seniority: z.enum(["Estagiário", "Júnior", "Pleno", "Sênior", "Especialista", "Gerente", "Diretor"]).optional().or(z.literal("")),
-    linkedin: z.url("Link do LinkedIn inválido").optional().or(z.literal("")),
-    linkedinUrl: z.url("Link do LinkedIn inválido").optional().or(z.literal("")),
-    portfolio: z.url("Link do portfólio inválido").optional().or(z.literal("")),
-    github: z.url("Link do GitHub inválido").optional().or(z.literal("")),
+    linkedin: profileUrl("Link do LinkedIn inválido"),
+    linkedinUrl: profileUrl("Link do LinkedIn inválido"),
+    portfolio: profileUrl("Link do portfólio inválido"),
+    github: profileUrl("Link do GitHub inválido"),
     summary: z.string().max(500, "O resumo não pode exceder 500 caracteres").optional(),
     professionalSummary: z.string().max(500, "O resumo não pode exceder 500 caracteres").optional(),
 }).refine((data) => Boolean(data.contact || data.phone), {
@@ -57,7 +68,7 @@ const experienceSchema = z.object({
     companyName: z.string().min(3, "O nome da empresa é muito curto").optional(),
     jobType: z.string().min(2, "O tipo de vaga é muito curto").optional(), // "PJ"
     description: z.string().min(3, "A descrição das atividades é muito curta").optional(),
-    jobArea: z.string().min(3, "A área de atuação é muito curta"),
+    jobArea: z.string({ error: "Informe a área de atuação (ex.: Tecnologia)" }).min(3, "A área de atuação é muito curta"),
     jobStartDate: z.string().optional(),
     jobEndDate: z.string().optional().nullable(),
     isActualJob: z.boolean({

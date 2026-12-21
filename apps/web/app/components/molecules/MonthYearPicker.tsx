@@ -10,6 +10,7 @@ interface MonthYearPickerProps {
     placeholder?: string;
     readOnly?: boolean;
     disabled?: boolean;
+    hasError?: boolean;
     minYear?: number;
     maxYear?: number;
 }
@@ -39,10 +40,12 @@ export function MonthYearPicker({
     placeholder = DEFAULT_PLACEHOLDER,
     readOnly = false,
     disabled = false,
+    hasError = false,
     minYear = 1960,
     maxYear,
 }: MonthYearPickerProps) {
     const [open, setOpen] = useState(false);
+    const restBorder = hasError ? "rgb(var(--c-rose-500))" : "rgb(var(--c-line-strong))";
     const [view, setView] = useState<"month" | "year">("month");
     const today = new Date();
     const currentYear = today.getFullYear();
@@ -107,12 +110,13 @@ export function MonthYearPicker({
                 type="button"
                 onClick={handleTriggerClick}
                 disabled={disabled}
+                aria-invalid={hasError}
                 style={{
                     width: "100%",
                     height: 44,
                     padding: "0 14px",
                     borderRadius: 12,
-                    border: "1px solid rgb(var(--c-line-strong))",
+                    border: `1px solid ${restBorder}`,
                     background: readOnly || disabled ? "rgb(var(--c-raised))" : "rgb(var(--c-sunken))",
                     color: display ? "rgb(var(--c-fg))" : "rgb(var(--c-muted))",
                     fontSize: 14,
@@ -129,7 +133,7 @@ export function MonthYearPicker({
                     if (!readOnly && !disabled) e.currentTarget.style.borderColor = "rgb(var(--c-accent))";
                 }}
                 onBlur={(e) => {
-                    e.currentTarget.style.borderColor = "rgb(var(--c-line-strong))";
+                    e.currentTarget.style.borderColor = restBorder;
                 }}
             >
                 {/* meia coluna no celular: placeholder padrão encurta para caber sem cortar */}
