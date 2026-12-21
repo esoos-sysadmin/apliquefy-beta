@@ -40,6 +40,7 @@ export interface ApplicationMetrics {
     byResume: Array<{ resumeId: string; resumeTitle: string; total: number; applied: number }>;
     history: ApplicationHistoryItem[];
     failureReasons: Array<{ reason: string; count: number }>;
+    failureReasonsByStatus: { skipped: Array<{ reason: string; count: number }>; failed: Array<{ reason: string; count: number }> };
     creditsUsed: number;
     creditsRefunded: number;
     costPerApplication: number;

@@ -10,6 +10,7 @@ import {
 } from "../../../app/lib/validations/job-application"
 import { claimSchema, enqueueSchema, patchCloudApplicationSchema } from "../../../app/lib/validations/internal"
 import { flatCost } from "../credits/credits.service"
+import { groupFailureReasons } from "./failure-reasons"
 
 type ServiceResponse =
     | { success: true; data?: unknown; pagination?: unknown }
@@ -288,19 +289,16 @@ export class JobApplicationService {
             // --- por que não foi enviada: groupBy nos textos distintos (poucas linhas) + bucket
             // heurístico. Inclui `skipped` e não só `failed`: vaga descartada pelo gate de
             // aderência nunca chega a falhar, e era justamente o que sumia do relatório.
+            // Sem o filtro de status do request, olha só failed/skipped; com ele, respeita (status=applied
+            // não tem motivo, status=skipped só tem os pulados). Antes `status: { in }` sobrescrevia o filtro.
             const failedGroups = await prisma.jobApplication.groupBy({
-                by: ["errorLog"],
-                where: { ...where, status: { in: ["failed", "skipped"] } },
+                by: ["status", "errorLog"],
+                where: status ? where : { ...where, status: { in: ["failed", "skipped"] } },
                 _count: { _all: true },
             })
-            const reasonMap = new Map<string, number>()
-            for (const g of failedGroups) {
-                const reason = classifyErrorLog(g.errorLog)
-                reasonMap.set(reason, (reasonMap.get(reason) ?? 0) + g._count._all)
-            }
-            const failureReasons = Array.from(reasonMap, ([reason, count]) => ({ reason, count }))
-                .sort((x, y) => y.count - x.count)
-                .slice(0, 6)
+            const { failureReasons, failureReasonsByStatus } = groupFailureReasons(
+                failedGroups.map((g) => ({ status: g.status, errorLog: g.errorLog, count: g._count._all })),
+            )
 
             // --- créditos gastos (USAGE grava reference_id = campaignId)
             // Nem todo USAGE é candidatura: a análise de currículo com IA também debita
@@ -374,6 +372,7 @@ export class JobApplicationService {
                     byResume: Array.from(byResumeMap.values()).sort((x, y) => y.total - x.total),
                     history,
                     failureReasons,
+                    failureReasonsByStatus,
                     creditsUsed,
                     creditsRefunded,
                     costPerApplication,
@@ -617,27 +616,6 @@ export class JobApplicationService {
         const limit = campaign.dailyLimit ?? 0
         return { used, limit, remaining: Math.max(0, limit - used) }
     }
-}
-
-/**
- * errorLog é texto semi-livre do agente. Agrupa os padrões conhecidos em buckets;
- * mensagens desconhecidas viram o próprio texto (truncado) para que falhas recorrentes apareçam.
- */
-export function classifyErrorLog(log: string | null): string {
-    if (!log || !log.trim()) return "Sem detalhe"
-    const l = log.toLowerCase()
-    // Prefixos estáveis que o engine grava (fit_gate.FIT_MARKER e apply_agent.SKIP_MARKER).
-    // Sem eles cada frase do LLM virava um bucket com contagem 1 e o painel não dizia nada.
-    if (log.startsWith("FIT:")) return "Baixa aderência à vaga"
-    if (log.startsWith("ELEGIBILIDADE:") || log.startsWith("PERGUNTA:")) return "Pergunta sem resposta no currículo"
-    // Prefixos do worker da nuvem (SDD-candidatura-nuvem §7.4/§7.6).
-    if (log.startsWith("BLOQUEIO:")) return "Site bloqueou o robô"
-    if (log.startsWith("DESAFIO:") || log.startsWith("HANDOFF:")) return "Verificação não concluída"
-    if (log.startsWith("TENTATIVAS:")) return "Tentativas esgotadas"
-    if (log.startsWith("AGENTE:")) return "Agente não concluiu"
-    if (l.includes("crash")) return "Erro no agente"
-    if (l.includes("não concluiu") || l.includes("limite de passos") || l.includes("timeout")) return "Tempo/limite excedido"
-    return log.length > 60 ? `${log.slice(0, 60)}…` : log
 }
 
 export const jobApplicationService = new JobApplicationService()

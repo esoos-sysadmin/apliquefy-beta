@@ -5,7 +5,7 @@ description: Use no Apliquefy quando o usuário pedir teste de regressão, integ
 
 # Regressão (Apliquefy)
 
-Adaptada da `e2e-regression-suite`. O push roda `.githooks/pre-push`: `npm run check-types` + `npm run test:regression` (`scripts/regression.sh`).
+Adaptada da `e2e-regression-suite`. O push roda `.husky/pre-push`: `npm run typecheck` + `npm run test:regression` (`scripts/regression.sh`).
 
 ## 1. O que a regressão roda hoje
 1. `npm run test:unit` (web + robots).

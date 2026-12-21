@@ -262,12 +262,29 @@ export class CampaignService {
                 }
             }
 
+            const { atsConfig } = validation.data
+            if (atsConfig && campaign.platform !== "ats") {
+                return { success: false, message: "Só campanhas de sites de empresas têm essa configuração" }
+            }
+
+            // Escrita única (aninhada = uma transação): o worker nunca lê config pela metade. Vale para o
+            // próximo matching; candidatura já na fila segue como foi decidida. A descoberta lê os termos
+            // das campanhas ativas a cada lote (upsertPostings), então não há cache a invalidar.
             const updated = await prisma.campaign.update({
                 where: { id: campaignId },
                 data: {
                     ...(validation.data.name && { name: validation.data.name }),
                     ...(validation.data.resumeId && { resumeId: validation.data.resumeId }),
                     ...(validation.data.dailyLimit !== undefined && { dailyLimit: validation.data.dailyLimit }),
+                    ...(atsConfig && {
+                        atsConfig: {
+                            upsert: {
+                                create: atsConfig,
+                                // locationTerm ausente = limpar (undefined no Prisma significaria "não mudar")
+                                update: { ...atsConfig, locationTerm: atsConfig.locationTerm ?? null },
+                            },
+                        },
+                    }),
                 },
                 include: this.campaignRelations,
             })

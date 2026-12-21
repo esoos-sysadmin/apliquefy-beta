@@ -5,7 +5,7 @@ description: Use SEMPRE que for criar, implementar ou atualizar teste unitário 
 
 # Testes unitários (Apliquefy)
 
-Adaptada da `feature-unit-tdd`. O commit roda `npm run test:unit` (hook `.githooks/pre-commit`): teste vermelho bloqueia o commit.
+Adaptada da `feature-unit-tdd`. O commit roda `npm run test:unit` (hook `.husky/pre-commit`): teste vermelho bloqueia o commit.
 
 ## 1. Fonte das regras
 - As regras estão nos SDDs de `docs/` (`impl-sdd-nuvem.md`, `SDD-observabilidade.md`) e nas specs de `docs/superpowers/specs/`. Leia a seção da feature antes do primeiro teste; cada regra vira pelo menos um caso.

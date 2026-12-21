@@ -121,6 +121,7 @@ select option:checked {
 .resume-editor input:focus,
 .resume-editor textarea:focus,
 .resume-editor select:focus {
+  --rf: rgb(var(--c-accent));
   box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.2);
 }
 .resume-editor input::placeholder,

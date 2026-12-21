@@ -286,6 +286,12 @@ model User {
   stripeSubscriptionId String?   @unique @map("stripe_subscription_id") @db.VarChar
   subscriptionStatus   String?   @map("subscription_status") @db.VarChar
   currentPeriodEnd     DateTime? @map("current_period_end") @db.Timestamp
+  // Teto de créditos do ciclo (anti-farm de upgrade): maior tier de plano já creditado no ciclo que termina
+  // em `cycleMaxTierEnd`. Upgrade só credita o que passa do teto; a renovação (invoice.paid de ciclo) o redefine.
+  cycleMaxTier         Int       @default(0) @map("cycle_max_tier")
+  cycleMaxTierEnd      DateTime? @map("cycle_max_tier_end") @db.Timestamp
+  // Trava por usuário durante o upgrade (CAS): impede dois upgrades concorrentes. Expira sozinha.
+  upgradeLockedAt      DateTime? @map("upgrade_locked_at") @db.Timestamp
   // Aceite do envio pelo navegador na nuvem (§9.2.4), gravado na 1ª campanha `ats`.
   cloudConsentAt       DateTime? @map("cloud_consent_at") @db.Timestamp
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamp

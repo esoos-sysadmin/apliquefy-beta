@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 export function SelectField<T extends string>({
@@ -11,6 +11,7 @@ export function SelectField<T extends string>({
     disabled,
     className = "",
     clearable = true,
+    labelledBy,
 }: {
     value: T;
     onChange: (value: T) => void;
@@ -19,7 +20,10 @@ export function SelectField<T extends string>({
     disabled?: boolean;
     className?: string;
     clearable?: boolean;
+    // id do elemento que rotula o campo (o nome do botão vira "rótulo + valor escolhido")
+    labelledBy?: string;
 }) {
+    const valueId = useId();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const selected = options.find((option) => option.value === value) ?? null;
@@ -53,11 +57,12 @@ export function SelectField<T extends string>({
                 onClick={() => setOpen((previous) => !previous)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
+                aria-labelledby={labelledBy ? `${labelledBy} ${valueId}` : undefined}
                 className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl border bg-sunken px-4 text-left text-sm transition hover:border-accent/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
                     open ? "border-accent" : "border-line-strong"
                 }`}
             >
-                <span className={`truncate ${selected ? "text-slate-100" : "text-slate-500"}`}>
+                <span id={valueId} className={`truncate ${selected ? "text-slate-100" : "text-slate-500"}`}>
                     {selected?.label ?? placeholder}
                 </span>
                 <ChevronDown
@@ -69,6 +74,7 @@ export function SelectField<T extends string>({
             {open && (
                 <ul
                     role="listbox"
+                    aria-labelledby={labelledBy}
                     className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-line-strong bg-surface p-1 shadow-2xl shadow-black/50"
                 >
                     {items.map((option) => {

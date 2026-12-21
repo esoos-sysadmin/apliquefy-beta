@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FlaskConical, Megaphone, Plus, Search } from "lucide-react";
 import { SelectField } from "../../components/atoms/SelectField";
 import { ConfirmDialog } from "../../components/molecules/ConfirmDialog";
 import { CampaignCard } from "../../components/molecules/CampaignCard";
 import { CampaignCardSkeleton } from "../../components/molecules/CampaignCardSkeleton";
-import { CampaignDetailsModal } from "../../components/organisms/CampaignDetailsModal";
 import { CampaignParamsModal } from "../../components/organisms/CampaignParamsModal";
-import { CampaignEditModal } from "../../components/organisms/CampaignEditModal";
 import { AbTestCard } from "../../components/molecules/AbTestCard";
 import { AbTestDetailModal } from "../../components/organisms/AbTestDetailModal";
 import { useCampaigns } from "../../hooks/use-campaigns";
@@ -33,15 +32,14 @@ const platformOptions = [
 ] as const;
 
 export default function CampaignsPage() {
+    const router = useRouter();
     const [tab, setTab] = useState<"campaigns" | "ab">(
         AB_TESTS_ENABLED && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "ab" ? "ab" : "campaigns",
     );
     const [search, setSearch] = useState("");
     const [selectedPlatform, setSelectedPlatform] = useState<(typeof platformOptions)[number]["value"]>("all");
     const [selectedStatus, setSelectedStatus] = useState<(typeof statusOptions)[number]["value"]>("all");
-    const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
     const [detailsCampaign, setDetailsCampaign] = useState<Campaign | null>(null);
-    const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
     const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [page, setPage] = useState(1);
@@ -54,6 +52,7 @@ export default function CampaignsPage() {
             // o hook já mostra o erro do service em toast e desfaz o status otimista
             await (campaign.status === "active" ? pauseCampaign(campaign.id) : activateCampaign(campaign.id));
         } catch {
+            // erro já mostrado pelo hook
         } finally {
             setTogglingId(null);
         }
@@ -222,8 +221,8 @@ export default function CampaignsPage() {
                         <CampaignCard
                             key={campaign.id}
                             campaign={campaign}
-                            onEdit={setEditingCampaign}
-                            onView={setActiveCampaign}
+                            onEdit={(c) => router.push(`/campanhas/${c.id}?aba=editar`)}
+                            onView={(c) => router.push(`/campanhas/${c.id}`)}
                             onOpenDetails={setDetailsCampaign}
                             onDelete={setCampaignToDelete}
                             onToggle={handleToggle}
@@ -331,24 +330,10 @@ export default function CampaignsPage() {
                 onConfirm={handleDeleteAbTest}
             />
 
-            {activeCampaign ? (
-                <CampaignDetailsModal
-                    campaign={activeCampaign}
-                    onClose={() => setActiveCampaign(null)}
-                />
-            ) : null}
-
             {detailsCampaign ? (
                 <CampaignParamsModal
                     campaign={detailsCampaign}
                     onClose={() => setDetailsCampaign(null)}
-                />
-            ) : null}
-
-            {editingCampaign ? (
-                <CampaignEditModal
-                    campaign={editingCampaign}
-                    onClose={() => setEditingCampaign(null)}
                 />
             ) : null}
 

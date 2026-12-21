@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Download, Eye, FileText, Pencil, Trash2 } from "lucide-react";
+import { Download, FileText, Pencil, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "../../lib/date";
 import { getResumeMeta } from "../../lib/helpers/resume";
 import { downloadResumePdf } from "../../lib/resume-pdf";
@@ -18,7 +18,7 @@ export function ResumeCard({
     const isSynced = meta.status === "synced";
 
     return (
-        <article className="flex overflow-hidden rounded-xl sm:min-h-[220px] sm:rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong">
+        <article className="group relative flex cursor-pointer overflow-hidden rounded-xl sm:min-h-[220px] sm:rounded-2xl border border-line bg-surface transition-colors hover:border-accent/50 hover:bg-raised">
             <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-6">
                 <div>
                     <div className="mb-3 flex items-start sm:mb-5 justify-between gap-4">
@@ -33,25 +33,26 @@ export function ResumeCard({
                         </span>
 
                         <div className="flex items-center gap-2">
-                            <Link
-                                href={`/curriculos/${resume.id}`}
-                                aria-label={`Preview ${resume.title}`}
-                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong bg-raised text-fg transition-colors hover:border-line-strong hover:bg-overlay"
-                            >
-                                <Eye size={17} />
-                            </Link>
                             <button
                                 type="button"
                                 onClick={() => onDelete(resume)}
                                 aria-label={`Excluir ${resume.title}`}
-                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-200 transition-colors hover:border-rose-500 hover:bg-rose-600 hover:text-fg"
+                                className="relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-200 transition-colors hover:border-rose-500 hover:bg-rose-600 hover:text-fg"
                             >
                                 <Trash2 size={17} />
                             </button>
                         </div>
                     </div>
 
-                    <h2 className="line-clamp-2 break-words text-lg font-semibold text-fg sm:text-xl">{resume.title}</h2>
+                    <h2 className="line-clamp-2 break-words text-lg font-semibold text-fg sm:text-xl">
+                        {/* ponytail: stretched link — o ::after cobre o card; controles internos ficam em z-10 */}
+                        <Link
+                            href={`/curriculos/${resume.id}`}
+                            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent sm:focus-visible:after:rounded-2xl"
+                        >
+                            {resume.title}
+                        </Link>
+                    </h2>
                     <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-400">
                         <span className="font-medium text-sky-300">{meta.role}</span>
                         <span className="text-slate-600">•</span>
@@ -64,8 +65,8 @@ export function ResumeCard({
 
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:flex sm:items-center">
                     <Link
-                        href={`/curriculos/${resume.id}`}
-                        className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-blue-400/30 bg-blue-500/15 px-4 text-sm font-semibold text-blue-300 transition hover:border-blue-500 hover:bg-blue-600 hover:text-fg"
+                        href={`/curriculos/${resume.id}/editar`}
+                        className="relative z-10 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-blue-400/30 bg-blue-500/15 px-4 text-sm font-semibold text-blue-300 transition hover:border-blue-500 hover:bg-blue-600 hover:text-fg"
                     >
                         <Pencil size={15} />
                         Editar<span className="hidden sm:inline"> currículo</span>
@@ -73,7 +74,7 @@ export function ResumeCard({
                     <button
                         type="button"
                         onClick={() => downloadResumePdf(resume)}
-                        className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-raised px-4 text-sm font-semibold text-fg transition hover:border-line-strong hover:bg-overlay"
+                        className="relative z-10 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-raised px-4 text-sm font-semibold text-fg transition hover:border-line-strong hover:bg-overlay"
                     >
                         <Download size={15} />
                         <span className="hidden sm:inline">Baixar </span>PDF
