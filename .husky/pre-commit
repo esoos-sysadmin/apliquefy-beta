@@ -1,0 +1,19 @@
+sh .husky/check-version.sh
+npx --no -- lint-staged
+
+# Scripts obrigatórios antes do commit.
+# Se algum não existir no package.json, o commit é bloqueado pedindo a criação.
+REQUIRED_SCRIPTS="test:unit"
+
+for script in $REQUIRED_SCRIPTS; do
+  exists=$(node -e "const s=require('./package.json').scripts||{}; process.stdout.write(s['$script']?'1':'')")
+  if [ -z "$exists" ]; then
+    echo ""
+    echo "❌ Script \"$script\" não encontrado no package.json."
+    echo "   Adicione-o em \"scripts\" antes de fazer o commit."
+    echo ""
+    exit 1
+  fi
+done
+
+npm run test:unit

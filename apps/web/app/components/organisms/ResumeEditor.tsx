@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, ChevronDown, Copy, Download, ExternalLink, Languages, Loader2, Maximize, MoveHorizontal, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronDown, Copy, Download, ExternalLink, Languages, Loader2, Pencil, Maximize, MoveHorizontal, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { useResumes } from "../../hooks/use-resumes";
 import {
     emptyExperience, emptyEducation, emptyIdiom,
@@ -52,7 +52,10 @@ export type ResumeEditorInitial = { form: ResumeFormData; template: ResumeTempla
  * o currículo e troca para a URL de edição. O estado nasce de `initial` uma vez só —
  * revalidação do SWR não apaga edição não salva; quem muda de currículo remonta via `key`.
  */
-export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string; initial: ResumeEditorInitial; notice?: React.ReactNode }) {
+export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { resumeId?: string; initial: ResumeEditorInitial; notice?: React.ReactNode; readOnly?: boolean }) {
+    // readOnly = tela de visualizar: campos travados e sem salvar; a edição é /curriculos/[id]/editar.
+    const isEditing = !readOnly;
+    const editHref = `/curriculos/${resumeId}/editar`;
     const router = useRouter();
     const { createResume, updateResume, translateResume } = useResumes();
 
@@ -191,7 +194,7 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
         }
         const created = await createResume({ ...payload, isDefault: false });
         setSaved(JSON.stringify(payload));
-        router.replace(`/curriculos/${created.id}`);
+        router.replace(`/curriculos/${created.id}/editar`);
         return created.id;
     }
 
@@ -200,18 +203,19 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
     });
 
     // Duplicar simples não precisa de IA nem de endpoint: grava o form atual como novo currículo.
+    // Em readOnly o form é o dado salvo: não valida (o servidor valida) e não grava nada além da cópia.
     const duplicate = () => run("duplicate", async () => {
-        if (!validate()) return;
+        if (!readOnly && !validate()) return;
         const created = await createResume({ ...payload, title: `${form.title} (cópia)`, isDefault: false });
-        router.push(`/curriculos/${created.id}`);
+        router.push(`/curriculos/${created.id}/editar`);
     });
 
     // A IA traduz o que está salvo; salva antes para não traduzir uma versão velha.
     const translate = (target: ResumeLanguage) => run(target, async () => {
-        if (!validate()) return;
-        const id = await persist();
+        if (!readOnly && !validate()) return;
+        const id = readOnly ? resumeId! : await persist();
         const created = await translateResume(id, target);
-        router.push(`/curriculos/${created.id}`);
+        router.push(`/curriculos/${created.id}/editar`);
     });
 
     // O visualizador nativo não expõe o zoom atual; parte do % equivalente a "largura" para o +/−.
@@ -235,7 +239,7 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                         <ArrowLeft size={15} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
                     </button>
                     <h1 className="text-xl sm:text-[26px]" style={{ fontWeight: 700, margin: 0, letterSpacing: "-0.02em" }}>
-                        {resumeId ? "Editar currículo" : "Novo currículo"}
+                        {readOnly ? "Visualizar currículo" : resumeId ? "Editar currículo" : "Novo currículo"}
                     </h1>
                     {dirty && <span className="text-xs text-amber-300">Alterações não salvas</span>}
                 </div>
@@ -278,14 +282,24 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                         <Download size={15} className="transition-transform duration-200 group-hover:translate-y-0.5" />
                         Baixar PDF
                     </button>
-                    <button
-                        type="button"
-                        onClick={save}
-                        disabled={!!busy}
-                        className={`${toolButton} ${toolFull} order-first col-span-2 sm:order-none sm:col-span-1 border-transparent bg-blue-600 text-white shadow-[0_10px_30px_rgba(122,59,255,0.28)] hover:bg-blue-500 hover:shadow-[0_12px_32px_rgba(122,59,255,0.45)]`}
-                    >
-                        {busy === "save" ? "Salvando..." : resumeId ? "Salvar" : "Criar currículo"}
-                    </button>
+                    {readOnly ? (
+                        <Link
+                            href={editHref}
+                            className={`${toolButton} ${toolFull} order-first col-span-2 sm:order-none sm:col-span-1 border-transparent bg-blue-600 text-white shadow-[0_10px_30px_rgba(122,59,255,0.28)] hover:bg-blue-500 hover:shadow-[0_12px_32px_rgba(122,59,255,0.45)]`}
+                        >
+                            <Pencil size={15} />
+                            Editar currículo
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={save}
+                            disabled={!!busy}
+                            className={`${toolButton} ${toolFull} order-first col-span-2 sm:order-none sm:col-span-1 border-transparent bg-blue-600 text-white shadow-[0_10px_30px_rgba(122,59,255,0.28)] hover:bg-blue-500 hover:shadow-[0_12px_32px_rgba(122,59,255,0.45)]`}
+                        >
+                            {busy === "save" ? "Salvando..." : resumeId ? "Salvar" : "Criar currículo"}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -299,7 +313,7 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                         onClick={() => setMobileTab(tab)}
                         className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-colors ${mobileTab === tab ? "bg-blue-500/15 text-blue-300" : "text-slate-300"}`}
                     >
-                        {tab === "edit" ? "Editar" : "Visualizar"}
+                        {tab === "edit" ? (readOnly ? "Dados" : "Editar") : "Visualizar"}
                         {tab === "preview" && preview?.truncated && <AlertTriangle size={14} className="text-amber-300" aria-label="Currículo passou de 1 página" />}
                     </button>
                 ))}
@@ -320,19 +334,20 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                                     setForm((f) => ({ ...f, title: e.target.value }));
                                 }}
                                 placeholder="Ex: Currículo Dev Full Stack"
-                                style={inputStyle(!!errors.title)}
+                                readOnly={readOnly}
+                                style={inputStyle(!!errors.title, readOnly)}
                             />
                             {errors.title && <span style={errorStyle}>{errors.title}</span>}
                         </div>
                         <div>
                             <label style={labelStyle}>Modelo</label>
-                            <select value={template} onChange={(e) => setTemplate(e.target.value as ResumeTemplate)} style={inputStyle()}>
+                            <select value={template} onChange={(e) => setTemplate(e.target.value as ResumeTemplate)} disabled={readOnly} style={inputStyle(false, readOnly)}>
                                 {resumeTemplates.map((t) => <option key={t} value={t}>{resumeTemplateLabels[t]}</option>)}
                             </select>
                         </div>
                         <div>
                             <label style={labelStyle}>Idioma do PDF</label>
-                            <select value={language} onChange={(e) => setLanguage(e.target.value as ResumeLanguage)} style={inputStyle()}>
+                            <select value={language} onChange={(e) => setLanguage(e.target.value as ResumeLanguage)} disabled={readOnly} style={inputStyle(false, readOnly)}>
                                 {resumeLanguages.map((l) => <option key={l} value={l}>{resumeLanguageLabels[l]}</option>)}
                             </select>
                         </div>
@@ -340,10 +355,11 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
 
                     <ResumeProgressBar progress={calcResumeProgress(form)} />
 
-                    <ResumePersonalDetailsSection personalInfo={form.personalInfo} errors={errors} onChange={setPersonal} />
+                    <ResumePersonalDetailsSection personalInfo={form.personalInfo} errors={errors} isEditing={isEditing} onChange={setPersonal} />
 
                     <ResumeWorkExperienceSection
                         experience={form.experience}
+                        isEditing={isEditing}
                         onChange={(i, field, value) => setItem("experience", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, experience: [...f.experience, { ...emptyExperience }] }))}
                         errors={errors}
@@ -355,12 +371,14 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
 
                     <ResumeSkillsSection
                         skills={form.skills}
+                        isEditing={isEditing}
                         onAdd={(skill) => setForm((f) => (f.skills.includes(skill) ? f : { ...f, skills: [...f.skills, skill] }))}
                         onRemove={(skill) => setForm((f) => ({ ...f, skills: f.skills.filter((s) => s !== skill) }))}
                     />
 
                     <ResumeEducationSection
                         education={form.education}
+                        isEditing={isEditing}
                         onChange={(i, field, value) => setItem("education", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, education: [...f.education, { ...emptyEducation }] }))}
                         errors={errors}
@@ -372,6 +390,7 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
 
                     <ResumeIdiomsSection
                         idioms={form.idioms}
+                        isEditing={isEditing}
                         onChange={(i, field, value) => setItem("idioms", i, field, value)}
                         onAdd={() => setForm((f) => ({ ...f, idioms: [...f.idioms, { ...emptyIdiom }] }))}
                         errors={errors}
@@ -382,14 +401,16 @@ export function ResumeEditor({ resumeId, initial, notice }: { resumeId?: string;
                     />
 
                     {/* celular: quem rolou o formulário todo salva sem voltar ao topo */}
-                    <button
-                        type="button"
-                        onClick={save}
-                        disabled={!!busy}
-                        className={`${toolButton} w-full justify-center border-transparent bg-blue-600 text-white hover:bg-blue-500 sm:hidden`}
-                    >
-                        {busy === "save" ? "Salvando..." : resumeId ? "Salvar" : "Criar currículo"}
-                    </button>
+                    {isEditing && (
+                        <button
+                            type="button"
+                            onClick={save}
+                            disabled={!!busy}
+                            className={`${toolButton} w-full justify-center border-transparent bg-blue-600 text-white hover:bg-blue-500 sm:hidden`}
+                        >
+                            {busy === "save" ? "Salvando..." : resumeId ? "Salvar" : "Criar currículo"}
+                        </button>
+                    )}
                 </div>
 
                 <div className={`flex min-w-0 flex-col gap-3 xl:min-h-0 ${mobileTab === "edit" ? "max-sm:hidden" : ""}`}>

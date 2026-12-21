@@ -35,7 +35,7 @@ apliquefy/
 │   └── typescript-config/
 ├── docs/             # ARQUITETURA.md, SDDs, checklist de go-live
 ├── scripts/          # handoff.sh, regression.sh
-└── .githooks/        # pre-commit, pre-push, post-commit
+└── .husky/           # pre-commit, pre-push, commit-msg, post-commit (Husky)
 ```
 
 **Comandos raiz (Turbo):**
@@ -359,12 +359,13 @@ OPENAI_API_KEY / SENTRY_DSN
 
 ## Qualidade: hooks e testes
 
-Hooks em `.githooks/` (o `npm install` liga via `prepare`; à mão: `git config core.hooksPath .githooks`):
+Hooks em `.husky/` (Husky; o `npm install` liga via `prepare` → `core.hooksPath=.husky/_`; à mão: `npm run prepare`). Mensagens de commit seguem Conventional Commits (commitlint) e todo commit exige bump de `version` no `package.json` da raiz:
 
 | Hook | Roda | Tempo |
 |---|---|---|
-| `pre-commit` | `npm run test:unit` (web `*.test.ts` + robots pytest) | ~15 s |
-| `pre-push` | `npm run check-types` + `npm run test:regression` (unitários + fila da nuvem num Postgres descartável em Docker) | ~30 s |
+| `pre-commit` | `check-version.sh` + `lint-staged` (eslint web, ruff robots) + `npm run test:unit` (web `*.test.ts` + robots pytest) | ~15 s |
+| `commit-msg` | commitlint (`@commitlint/config-conventional`) | — |
+| `pre-push` | `npm run typecheck` + `npm run test:regression` (unitários + fila da nuvem num Postgres descartável em Docker) | ~30 s |
 | `post-commit` | atualiza `.claude/handoff.md` em background | — |
 
 Skills do projeto (substituem as do Central de Notas aqui): `apliquefy-testes` (unitário), `apliquefy-regressao` (integração/E2E) e `apliquefy-arquitetura` (camadas e onde cada coisa mora).

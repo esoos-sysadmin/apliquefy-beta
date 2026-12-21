@@ -1,0 +1,17 @@
+# Scripts obrigatórios antes do push.
+# Se algum não existir no package.json, o push é bloqueado pedindo a criação.
+REQUIRED_SCRIPTS="typecheck test:regression"
+
+for script in $REQUIRED_SCRIPTS; do
+  exists=$(node -e "const s=require('./package.json').scripts||{}; process.stdout.write(s['$script']?'1':'')")
+  if [ -z "$exists" ]; then
+    echo ""
+    echo "❌ Script \"$script\" não encontrado no package.json."
+    echo "   Adicione-o em \"scripts\" antes de fazer o push."
+    echo ""
+    exit 1
+  fi
+done
+
+npm run typecheck
+npm run test:regression

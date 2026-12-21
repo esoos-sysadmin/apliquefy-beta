@@ -109,7 +109,7 @@ export function MonthYearPicker({
             <button
                 type="button"
                 onClick={handleTriggerClick}
-                disabled={disabled}
+                disabled={disabled || readOnly}
                 aria-invalid={hasError}
                 style={{
                     width: "100%",
@@ -117,7 +117,7 @@ export function MonthYearPicker({
                     padding: "0 14px",
                     borderRadius: 12,
                     border: `1px solid ${restBorder}`,
-                    background: readOnly || disabled ? "rgb(var(--c-raised))" : "rgb(var(--c-sunken))",
+                    background: readOnly || disabled ? "rgb(var(--c-field-locked))" : "rgb(var(--c-field))",
                     color: display ? "rgb(var(--c-fg))" : "rgb(var(--c-muted))",
                     fontSize: 14,
                     textAlign: "left",

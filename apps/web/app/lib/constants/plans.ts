@@ -1,5 +1,3 @@
-export const STRIPE_PORTAL_URL = "https://billing.stripe.com/p/login/test_eVq6ozgL22n22tzf0D0Fi00"
-
 export const PLANS = [
     { slug: "starter", name: "Starter", priceInCents: 4900, credits: 500, tier: 1 },
     { slug: "professional", name: "Professional", priceInCents: 9900, credits: 1500, tier: 2 },

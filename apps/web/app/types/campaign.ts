@@ -1,3 +1,5 @@
+import type { CreateAtsCampaignInput } from "../lib/types/campaign-types";
+
 export type CampaignPlatform = "linkedin" | "infojobs" | "ats";
 export type CampaignStatus = "active" | "paused" | "inactive";
 
@@ -87,4 +89,6 @@ export interface UpdateCampaignInput {
     name?: string;
     resumeId?: string;
     dailyLimit?: number;
+    // Só campanha ats; substitui a config inteira.
+    atsConfig?: CreateAtsCampaignInput["atsConfig"];
 }

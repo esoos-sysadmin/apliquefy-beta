@@ -1,6 +1,6 @@
 "use client";
 
-import { Cloud } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { TagInput } from "../atoms/TagInput";
 import { atsOptions, atsSeniorityOptions, atsWorkModelOptions } from "../../lib/constants/campaign-options";
 import type { Seniority, WorkModel } from "../../types/campaign";
@@ -21,10 +21,7 @@ export interface AtsFormValues {
     consent: boolean;
 }
 
-const inputClass =
-    "h-12 w-full rounded-xl border border-line-strong bg-sunken px-4 text-sm text-fg outline-none transition placeholder:text-slate-500 focus:border-accent";
-
-// Campanha "Sites de empresas" (§6.4): roda no worker da nuvem, sem o desktop.
+// Passo "Que vagas" da campanha na nuvem (§6.4). Nota mínima e consentimento ficam no passo 4.
 export function AtsParametersForm({
     values,
     onChange,
@@ -60,84 +57,60 @@ export function AtsParametersForm({
     }
 
     return (
-        <div className="space-y-4 sm:space-y-6">
-            <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                    <Cloud size={18} className="text-accent-text" />
-                    <h2 className="text-lg font-semibold text-fg sm:text-xl">Parâmetros dos sites de empresas</h2>
-                </div>
-                <p className="text-sm text-muted">
-                    Procuramos vagas nos sites de carreira das empresas (Greenhouse, Lever, Ashby e outros) e enviamos
-                    por um navegador na nuvem. Não precisa deixar o computador ligado nem abrir o app desktop.
-                </p>
-            </div>
-
+        <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-2">
                 <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-300">Termos de busca</span>
+                    <span className="text-sm font-semibold text-fg">
+                        Cargos ou palavras-chave <span className="text-rose-500">*</span>
+                    </span>
                     <TagInput
                         tags={values.searchTerms}
                         onChange={(tags) => onChange("searchTerms", tags)}
-                        placeholder="ex.: Engenheiro de Dados"
+                        placeholder="Digite e aperte Enter"
                     />
+                    <span className="block text-xs text-muted">Use o nome do cargo como aparece nas vagas.</span>
                 </label>
                 <label className="block space-y-2">
-                    <span className="text-sm font-medium text-slate-300">Local (opcional)</span>
-                    <TagInput tags={values.location} onChange={(tags) => onChange("location", tags)} placeholder="ex.: Recife" />
+                    <span className="text-sm font-semibold text-fg">
+                        Cidade ou estado <span className="font-normal text-muted">(opcional)</span>
+                    </span>
+                    <TagInput tags={values.location} onChange={(tags) => onChange("location", tags)} placeholder="Ex.: Recife, PE" />
                 </label>
             </div>
 
             <fieldset className="space-y-2">
-                <legend className="text-sm font-medium text-slate-300">
-                    Modelo de trabalho <span className="text-slate-400">— nenhum marcado = todos</span>
-                </legend>
+                <legend className="mb-2 text-sm font-semibold text-fg">Modelo de trabalho</legend>
                 {chips(workModelOptions, values.workModels, (v) => onChange("workModels", toggle(values.workModels, v)))}
             </fieldset>
 
             <fieldset className="space-y-2">
-                <legend className="text-sm font-medium text-slate-300">
-                    Senioridade <span className="text-slate-400">— nenhuma marcada = todas</span>
-                </legend>
+                <legend className="mb-2 text-sm font-semibold text-fg">Nível da vaga</legend>
                 {chips(seniorityOptions, values.seniorities, (v) => onChange("seniorities", toggle(values.seniorities, v)))}
             </fieldset>
 
-            <label className="block space-y-2">
-                <span className="text-sm font-medium text-slate-300">
-                    Excluir vagas com <span className="text-slate-400">(opcional — palavras no título)</span>
-                </span>
-                <TagInput tags={values.excludeTerms} onChange={(tags) => onChange("excludeTerms", tags)} placeholder="ex.: vendas, PJ" />
-            </label>
-
-            <fieldset className="space-y-2">
-                <legend className="text-sm font-medium text-slate-300">Sites permitidos (nenhum marcado = todos)</legend>
-                {chips([...atsOptions], values.atsAllowlist, (v) => onChange("atsAllowlist", toggle(values.atsAllowlist, v)))}
-            </fieldset>
-
-            <label className="block max-w-[320px] space-y-2">
-                <span className="text-sm font-medium text-slate-300">
-                    Nota mínima de aderência (0 a 100)
-                    <span className="ml-1 text-slate-400">— 0 desliga; acima disso, a vaga é avaliada antes de enviar</span>
-                </span>
-                <input
-                    value={values.fitMinScore}
-                    onChange={(event) => onChange("fitMinScore", event.target.value.replace(/\D/g, "").slice(0, 3))}
-                    inputMode="numeric"
-                    className={inputClass}
-                />
-            </label>
-
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong bg-sunken p-4 text-sm text-fg">
-                <input
-                    type="checkbox"
-                    checked={values.consent}
-                    onChange={(event) => onChange("consent", event.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--c-accent))]"
-                />
-                <span>
-                    Concordo que meu currículo e minhas respostas sejam enviados por um navegador na nuvem operado pela
-                    Apliquefy e pela Browserbase. A sessão do navegador é encerrada ao fim de cada candidatura.
-                </span>
-            </label>
+            <details className="group rounded-xl border border-dashed border-line-strong bg-sunken">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                    <span>
+                        <span className="block text-sm font-semibold text-fg">Mais filtros</span>
+                        <span className="block text-xs text-muted">Excluir vagas com certas palavras, escolher sites específicos</span>
+                    </span>
+                    <ChevronDown size={20} className="shrink-0 text-muted transition group-open:rotate-180" />
+                </summary>
+                <div className="space-y-6 border-t border-line px-4 py-4">
+                    <label className="block space-y-2">
+                        <span className="text-sm font-semibold text-fg">
+                            Excluir vagas com <span className="font-normal text-muted">(palavras no título)</span>
+                        </span>
+                        <TagInput tags={values.excludeTerms} onChange={(tags) => onChange("excludeTerms", tags)} placeholder="ex.: vendas, PJ" />
+                    </label>
+                    <fieldset className="space-y-2">
+                        <legend className="mb-2 text-sm font-semibold text-fg">
+                            Sites permitidos <span className="font-normal text-muted">(nenhum marcado = todos)</span>
+                        </legend>
+                        {chips([...atsOptions], values.atsAllowlist, (v) => onChange("atsAllowlist", toggle(values.atsAllowlist, v)))}
+                    </fieldset>
+                </div>
+            </details>
         </div>
     );
 }

@@ -85,7 +85,6 @@ export function useCampaigns() {
             return updated;
         },
         async pauseCampaign(id: string) {
-            const previous = data ?? [];
             await mutate((current) => current?.map((campaign) => (campaign.id === id ? { ...campaign, status: "paused" } : campaign)), false);
 
             try {
@@ -94,12 +93,11 @@ export function useCampaigns() {
                 toast.success("Campanha pausada com sucesso!");
                 return updated;
             } catch (error) {
-                await mutate(previous, false);
+                await mutate();
                 throw error;
             }
         },
         async activateCampaign(id: string) {
-            const previous = data ?? [];
             await mutate((current) => current?.map((campaign) => (campaign.id === id ? { ...campaign, status: "active" } : campaign)), false);
 
             try {
@@ -108,7 +106,7 @@ export function useCampaigns() {
                 toast.success("Campanha ativada com sucesso!");
                 return updated;
             } catch (error) {
-                await mutate(previous, false);
+                await mutate();
                 throw error;
             }
         },

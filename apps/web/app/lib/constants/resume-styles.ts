@@ -3,19 +3,21 @@ import type React from "react";
 // Camadas (tokens de theme.palette.js, valem nos dois temas):
 //   página  canvas
 //   card    surface (elevado, com borda + sombra)
-//   input   sunken (rebaixado em relação ao card, borda nítida)
+//   input   editável = field (mais claro que o card, borda nítida, foco em accent)
+//           travado  = field-locked (mais escuro que o card, só leitura)
 
 export const inputStyle = (hasError = false, frozen = false): React.CSSProperties => ({
     width: "100%",
-    background: frozen ? "rgb(var(--c-raised))" : "rgb(var(--c-sunken))",
-    border: `1px solid ${hasError ? "rgb(var(--c-rose-500))" : frozen ? "rgb(var(--c-line))" : "rgb(var(--c-line-strong))"}`,
+    background: frozen ? "rgb(var(--c-field-locked))" : "rgb(var(--c-field))",
+    // --rf: globals.css troca por accent no :focus; o vermelho de erro nunca é sobrescrito
+    border: `1px solid ${hasError ? "rgb(var(--c-rose-500))" : frozen ? "rgb(var(--c-line))" : "var(--rf, rgb(var(--c-line-strong)))"}`,
     borderRadius: 8,
     padding: "10px 12px",
-    color: frozen ? "rgb(var(--c-slate-300))" : "rgb(var(--c-fg))",
+    color: frozen ? "rgb(var(--c-muted))" : "rgb(var(--c-fg))",
     fontSize: 14,
     outline: "none",
     boxSizing: "border-box",
-    cursor: frozen ? "pointer" : "text",
+    cursor: frozen ? "default" : "text",
     transition: "background 0.15s, color 0.15s, border-color 0.15s",
 });
 

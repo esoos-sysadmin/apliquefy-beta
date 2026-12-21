@@ -1,6 +1,6 @@
 "use client";
 
-import useSWR from "swr";
+import useSWR, { mutate as globalMutate } from "swr";
 import { useAuth } from "@clerk/nextjs";
 import { createApiClient } from "../lib/api-client";
 import { getClerkToken } from "../lib/auth/client/clerk";
@@ -63,12 +63,15 @@ export function useResumes() {
         async updateResume(id: string, input: UpdateResumeInput) {
             const updated = await withClient(async (api) => updateResumeRequest(api, id, input));
             await mutate((current) => current?.map((resume) => (resume.id === id ? updated : resume)), false);
+            // a visualização/edição lê "resume:<id>": sem isto ela mostraria o dado antigo em cache
+            await globalMutate(`resume:${id}`, updated, { revalidate: true });
             toast.success("Currículo atualizado com sucesso!");
             return updated;
         },
         async deleteResume(id: string) {
             await withClient(async (api) => deleteResumeRequest(api, id));
             await mutate((current) => current?.filter((resume) => resume.id !== id), false);
+            await globalMutate(`resume:${id}`, undefined, { revalidate: false });
             toast.success("Currículo removido com sucesso!");
         },
         analyzeResume(id: string) {

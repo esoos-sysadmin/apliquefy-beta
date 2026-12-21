@@ -39,6 +39,8 @@ const ROLES = {
   surface: ["#FFFFFF", "#1A1723"], // cards e modais
   raised: ["#F6F4FA", "#221E2D"], // hover/linha destacada sobre card
   overlay: ["#ECE9F1", "#2B2638"], // chips, tracks, hover forte
+  field: ["#FFFFFF", "#2B2638"], // campo EDITÁVEL: mais claro que o card nos dois temas
+  "field-locked": ["#ECE9F1", "#0C0A11"], // campo TRAVADO (visualizar/desabilitado): mais escuro que o card
   line: ["#E4E0EB", "#2A2636"], // bordas de card
   "line-strong": ["#D8D4E2", "#3B3549"], // bordas de input/controle
   fg: ["#14121C", "#F6F4FA"], // texto principal (substitui text-white)

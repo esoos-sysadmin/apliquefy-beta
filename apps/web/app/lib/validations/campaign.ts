@@ -79,17 +79,6 @@ export const createInfojobsCampaignSchema = campaignBaseSchema.extend({
     infojobsConfig: infojobsConfigSchema,
 });
 
-// ======================= UPDATE =======================
-
-export const updateCampaignSchema = z.object({
-    name: z.string().min(3, "O nome da campanha deve ter ao menos 3 caracteres").optional(),
-    resumeId: z.string().uuid("ID do currículo inválido").optional(),
-    dailyLimit: z.number().int().min(1).max(200).optional(),
-}).refine(
-    (data) => data.name !== undefined || data.resumeId !== undefined || data.dailyLimit !== undefined,
-    { message: "Ao menos um campo deve ser enviado para atualização (name, resumeId ou dailyLimit)" }
-);
-
 // ======================= ATS (nuvem) =======================
 
 export const atsEnum = z.enum(["greenhouse", "lever", "ashby", "workable", "recruitee", "breezy", "teamtailor", "quickin"]);
@@ -111,3 +100,17 @@ export const createAtsCampaignSchema = campaignBaseSchema.extend({
     // §9.2.4: obrigatório até o 1º aceite ficar gravado em users.cloud_consent_at
     consent: z.boolean().optional(),
 });
+
+// ======================= UPDATE =======================
+
+export const updateCampaignSchema = z.object({
+    name: z.string().min(3, "O nome da campanha deve ter ao menos 3 caracteres").optional(),
+    resumeId: z.string().uuid("ID do currículo inválido").optional(),
+    dailyLimit: z.number().int().min(1).max(200).optional(),
+    // Substitui a config inteira (mesmas regras da criação; omitido = limpa o campo). Plataforma e
+    // canal não mudam. Só vale para campanha ats (o service recusa as outras).
+    atsConfig: atsConfigSchema.optional(),
+}).refine(
+    (data) => data.name !== undefined || data.resumeId !== undefined || data.dailyLimit !== undefined || data.atsConfig !== undefined,
+    { message: "Ao menos um campo deve ser enviado para atualização (name, resumeId, dailyLimit ou atsConfig)" }
+);

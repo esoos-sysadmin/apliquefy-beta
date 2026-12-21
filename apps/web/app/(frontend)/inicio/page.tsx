@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
-import { ArrowRight, BarChart3, Check, Clock, Cloud, FileText, Lock, Megaphone } from "lucide-react";
+import { ArrowRight, Check, Clock, Cloud, Lock } from "lucide-react";
 import { useCampaigns } from "../../hooks/use-campaigns";
 import { useResumes } from "../../hooks/use-resumes";
+import { HojeView } from "./hoje";
 import { onboardingProgress, type OnboardingStep, type OnboardingStepId } from "../../lib/onboarding";
 
 const HELP_URL = "https://apliquefy.featurebase.app/pt-BR/help";
@@ -39,6 +40,7 @@ export default function InicioPage() {
     }
 
     const progress = onboardingProgress(resumes, campaigns);
+    if (progress.complete) return <HojeView greeting={greeting} campaigns={campaigns} />;
     const activeCount = campaigns.filter((c) => c.status === "active").length;
     const onlyResume = resumes.length === 1 ? resumes[0] : undefined;
     const onlyCampaign = campaigns.length === 1 ? campaigns[0] : undefined;
@@ -47,7 +49,7 @@ export default function InicioPage() {
         resume: {
             title: "Seu currículo",
             doneDetail: onlyResume ? onlyResume.title : `${resumes.length} currículos`,
-            doneHref: onlyResume ? `/curriculos/${onlyResume.id}` : "/curriculos",
+            doneHref: onlyResume ? `/curriculos/${onlyResume.id}/editar` : "/curriculos",
             doneAction: onlyResume ? "Editar" : "Ver",
             description: "Importe o currículo que você já tem, em PDF ou DOCX, ou monte um aqui. A IA preenche para você.",
             lockedDescription: "",
@@ -90,12 +92,10 @@ export default function InicioPage() {
             <header className="flex flex-col gap-2.5">
                 <p className="text-[15px] text-muted">{greeting}</p>
                 <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
-                    {progress.complete ? "Tudo pronto. Suas candidaturas estão no automático" : "Vamos colocar suas candidaturas no automático"}
+                    Vamos colocar suas candidaturas no automático
                 </h1>
                 <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-[17px]">
-                    {progress.complete
-                        ? "A Apliquefy procura vagas e se candidata por você todos os dias. Você só entra quando algo precisar de você."
-                        : "São 3 passos, você faz uma vez só. Depois disso a Apliquefy procura vagas e se candidata por você todos os dias."}
+                    São 3 passos, você faz uma vez só. Depois disso a Apliquefy procura vagas e se candidata por você todos os dias.
                 </p>
             </header>
 
@@ -119,13 +119,6 @@ export default function InicioPage() {
                         <StepCard key={step.id} step={step} number={index + 1} copy={copy[step.id]} />
                     ))}
 
-                    {progress.complete && (
-                        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <QuickLink href="/campanhas" icon={<Megaphone size={18} aria-hidden />} label="Campanhas" />
-                            <QuickLink href="/relatorios" icon={<BarChart3 size={18} aria-hidden />} label="Relatórios" />
-                            <QuickLink href="/curriculos" icon={<FileText size={18} aria-hidden />} label="Currículos" />
-                        </div>
-                    )}
                 </section>
 
                 <aside aria-label="Como funciona" className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
@@ -227,14 +220,3 @@ function StepCard({ step, number, copy }: { step: OnboardingStep; number: number
     );
 }
 
-function QuickLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
-    return (
-        <Link
-            href={href}
-            className="flex h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-[15px] font-semibold transition-colors hover:border-line-strong hover:bg-raised"
-        >
-            <span className="text-accent-text">{icon}</span>
-            {label}
-        </Link>
-    );
-}
