@@ -73,9 +73,9 @@ async function main() {
         companyName: "Acme", source: "ats_api", ...extra,
     })
     let up = await jobPostingService.upsertPostings({ postings: [posting(1, { workplaceType: "remote" }), posting(2)] })
-    assert.deepEqual(up, { success: true, data: { upserted: 2, created: 2, rejected: 0 } })
+    assert.deepEqual(up, { success: true, data: { upserted: 2, created: 2, rejected: 0, skipped: 0 } })
     up = await jobPostingService.upsertPostings({ postings: [posting(1, { closed: true }), posting(3)] })
-    assert.deepEqual(up, { success: true, data: { upserted: 2, created: 1, rejected: 0 } })
+    assert.deepEqual(up, { success: true, data: { upserted: 2, created: 1, rejected: 0, skipped: 0 } })
     assert.ok((await prisma.jobPosting.findUnique({ where: { canonicalUrl: posting(1).canonicalUrl } }))?.closedAt)
     // Uma vaga torta não derruba o lote; host que só PARECE o do ATS é recusado.
     const mixed = await jobPostingService.upsertPostings({ postings: [
@@ -84,12 +84,20 @@ async function main() {
         { ...posting(7), title: "" },
         posting(2),
     ] })
-    assert.deepEqual(mixed, { success: true, data: { upserted: 1, created: 0, rejected: 3 } })
+    assert.deepEqual(mixed, { success: true, data: { upserted: 1, created: 0, rejected: 3, skipped: 0 } })
     // Lote em um INSERT … ON CONFLICT: reenvio não duplica linha e reabrir limpa closedAt.
     assert.equal(await prisma.jobPosting.count(), 3)
     const p1WorkplaceType = (await prisma.jobPosting.findUnique({ where: { canonicalUrl: posting(1).canonicalUrl } }))?.workplaceType
     assert.equal((await prisma.jobPosting.findUnique({ where: { canonicalUrl: posting(3).canonicalUrl } }))?.closedAt, null)
     assert.equal(p1WorkplaceType, "remote") // reenvio sem workplaceType não apaga
+    // Descoberta só grava título que casa com campanha ATS ativa (o Neon encheu com 1 GB de vaga sem uso).
+    const off = await jobPostingService.upsertPostings({ postings: [{ ...posting(5), title: "Vendedor Externo" }] })
+    assert.deepEqual(off, { success: true, data: { upserted: 0, created: 0, rejected: 0, skipped: 1 } })
+    // Vaga não vista há mais de 48 h e sem candidatura sai no lote seguinte.
+    await prisma.jobPosting.create({ data: { ...posting(6), lastSeenAt: new Date(Date.now() - 72 * 3600_000) } as never })
+    await jobPostingService.upsertPostings({ postings: [posting(2)] })
+    assert.equal(await prisma.jobPosting.count({ where: { externalId: "6" } }), 0)
+    assert.equal(await prisma.jobPosting.count(), 3)
     const [p1, , p3] = (await prisma.jobPosting.findMany({ orderBy: { externalId: "asc" } })) as [JP, JP, JP]
 
     // ── boards ──────────────────────────────────────────────────────────────────

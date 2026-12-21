@@ -1,12 +1,13 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, addButtonStyle, addButtonClass, removeButtonStyle, sectionHeaderClass, itemCardClass } from "../../lib/constants/resume-styles";
+import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, errorStyle, addButtonStyle, addButtonClass, removeButtonStyle, sectionHeaderClass, itemCardClass } from "../../lib/constants/resume-styles";
 import { MonthYearPicker } from "../molecules/MonthYearPicker";
 import type { ResumeFormExperience } from "../../types/resume-form";
 
 export function ResumeWorkExperienceSection({
     experience,
+    errors = {},
     isEditing = true,
     onChange,
     onAdd,
@@ -14,6 +15,8 @@ export function ResumeWorkExperienceSection({
     onUnlock,
 }: {
     experience: ResumeFormExperience[];
+    /** chave = caminho completo do campo, ex.: `experience.0.jobArea` (mesmo formato do erro do servidor) */
+    errors?: Record<string, string>;
     isEditing?: boolean;
     onChange: (index: number, field: string, value: string | boolean) => void;
     onAdd: () => void;
@@ -21,6 +24,7 @@ export function ResumeWorkExperienceSection({
     onUnlock?: () => void;
 }) {
     const frozen = !isEditing;
+    const err = (i: number, field: string) => errors[`experience.${i}.${field}`];
 
     return (
         <section style={sectionStyle}>
@@ -51,15 +55,18 @@ export function ResumeWorkExperienceSection({
                     <div className={gridTwoClass}>
                         <div>
                             <label style={labelStyle}>Empresa</label>
-                            <input value={exp.companyName} onChange={(e) => onChange(i, "companyName", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(false, frozen)} placeholder="Nome da empresa" />
+                            <input value={exp.companyName} onChange={(e) => onChange(i, "companyName", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(!!err(i, "companyName"), frozen)} placeholder="Nome da empresa" />
+                            {err(i, "companyName") && <span style={errorStyle}>{err(i, "companyName")}</span>}
                         </div>
                         <div>
-                            <label style={labelStyle}>Área de atuação</label>
-                            <input value={exp.jobArea} onChange={(e) => onChange(i, "jobArea", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(false, frozen)} placeholder="Ex: Tecnologia" />
+                            <label style={labelStyle}>Área de atuação *</label>
+                            <input value={exp.jobArea} onChange={(e) => onChange(i, "jobArea", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(!!err(i, "jobArea"), frozen)} placeholder="Ex: Tecnologia" />
+                            {err(i, "jobArea") && <span style={errorStyle}>{err(i, "jobArea")}</span>}
                         </div>
                         <div>
                             <label style={labelStyle}>Tipo de contrato</label>
-                            <input value={exp.jobType} onChange={(e) => onChange(i, "jobType", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(false, frozen)} placeholder="Ex: CLT, PJ" />
+                            <input value={exp.jobType} onChange={(e) => onChange(i, "jobType", e.target.value)} onClick={onUnlock} readOnly={frozen} style={inputStyle(!!err(i, "jobType"), frozen)} placeholder="Ex: CLT, PJ" />
+                            {err(i, "jobType") && <span style={errorStyle}>{err(i, "jobType")}</span>}
                         </div>
                         {/* celular: início/término lado a lado; sm:contents devolve cada data à grade do desktop */}
                         <div className="col-span-full grid grid-cols-2 gap-2 sm:contents">
@@ -68,20 +75,24 @@ export function ResumeWorkExperienceSection({
                             <MonthYearPicker
                                 value={exp.jobStartDate}
                                 onChange={(v) => onChange(i, "jobStartDate", v)}
+                                hasError={!!err(i, "jobStartDate")}
                                 onOpen={onUnlock}
                                 readOnly={frozen}
                             />
+                            {err(i, "jobStartDate") && <span style={errorStyle}>{err(i, "jobStartDate")}</span>}
                         </div>
                         <div className="min-w-0">
                             <label style={labelStyle}>Data de término</label>
                             <MonthYearPicker
                                 value={exp.jobEndDate}
                                 onChange={(v) => onChange(i, "jobEndDate", v)}
+                                hasError={!!err(i, "jobEndDate")}
                                 onOpen={onUnlock}
                                 readOnly={frozen}
                                 disabled={exp.isActualJob}
                                 placeholder={exp.isActualJob ? "Atual" : "Selecione mês e ano"}
                             />
+                            {err(i, "jobEndDate") && <span style={errorStyle}>{err(i, "jobEndDate")}</span>}
                         </div>
                         </div>
                         {isEditing && (
@@ -105,9 +116,10 @@ export function ResumeWorkExperienceSection({
                                 onClick={onUnlock}
                                 readOnly={frozen}
                                 rows={3}
-                                style={{ ...inputStyle(false, frozen), resize: "vertical" }}
+                                style={{ ...inputStyle(!!err(i, "description"), frozen), resize: "vertical" }}
                                 placeholder="Descreva suas principais atividades..."
                             />
+                            {err(i, "description") && <span style={errorStyle}>{err(i, "description")}</span>}
                         </div>
                     </div>
                 </div>

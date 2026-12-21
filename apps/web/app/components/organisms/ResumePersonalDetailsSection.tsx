@@ -4,6 +4,28 @@ import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, error
 import { seniorityOptions } from "../../lib/constants/resume-form";
 import type { ResumeFormPersonalInfo } from "../../types/resume-form";
 
+type TextField = Exclude<keyof ResumeFormPersonalInfo, "seniority" | "professionalSummary">;
+
+// [campo, rótulo, placeholder, tipo, ocupa a linha inteira]
+const TEXT_FIELDS: [TextField, string, string, string?, boolean?][] = [
+    ["name", "Nome completo *", "Seu nome completo"],
+    ["jobTitle", "Título profissional *", "Ex: Desenvolvedor Frontend Sênior"],
+    ["email", "E-mail *", "seu@email.com", "email"],
+    ["contact", "Telefone *", "(11) 99999-9999"],
+    ["address", "Endereço residencial", "Rua, número, cidade - Estado", undefined, true],
+    ["desiredSalary", "Salário desejado", "Ex: R$ 8.000 / mês"],
+];
+
+const LINK_FIELDS: [TextField, string, string][] = [
+    ["linkedinUrl", "URL do LinkedIn", "linkedin.com/in/seuperfil"],
+    ["portfolio", "URL do portfólio", "seusite.com"],
+    ["github", "URL do GitHub", "github.com/seuusuario"],
+];
+
+/**
+ * `errors` usa o caminho completo do campo (`personalInfo.linkedinUrl`), o mesmo do
+ * erro de validação do servidor, então o campo com problema fica contornado de vermelho.
+ */
 export function ResumePersonalDetailsSection({
     personalInfo,
     errors,
@@ -18,140 +40,68 @@ export function ResumePersonalDetailsSection({
     onUnlock?: () => void;
 }) {
     const frozen = !isEditing;
+    const err = (field: string) => errors[`personalInfo.${field}`];
+
+    const input = ([field, label, placeholder, type, wide]: [TextField, string, string, string?, boolean?]) => (
+        <div key={field} style={wide ? { gridColumn: "1 / -1" } : undefined}>
+            <label htmlFor={`pi-${field}`} style={labelStyle}>{label}</label>
+            <input
+                id={`pi-${field}`}
+                type={type}
+                value={personalInfo[field] ?? ""}
+                onChange={(e) => onChange(field, e.target.value)}
+                onClick={onUnlock}
+                readOnly={frozen}
+                aria-invalid={!!err(field)}
+                style={inputStyle(!!err(field), frozen)}
+                placeholder={placeholder}
+            />
+            {err(field) && <span style={errorStyle}>{err(field)}</span>}
+        </div>
+    );
 
     return (
         <section style={sectionStyle}>
             <h2 style={sectionTitle}>Dados pessoais</h2>
             <div className={gridTwoClass}>
-                <div>
-                    <label style={labelStyle}>Nome completo *</label>
-                    <input
-                        value={personalInfo.name}
-                        onChange={(e) => onChange("name", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(!!errors.name, frozen)}
-                        placeholder="Seu nome completo"
-                    />
-                    {errors.name && <span style={errorStyle}>{errors.name}</span>}
-                </div>
+                {TEXT_FIELDS.map(input)}
 
                 <div>
-                    <label style={labelStyle}>Título profissional *</label>
-                    <input
-                        value={personalInfo.jobTitle}
-                        onChange={(e) => onChange("jobTitle", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(!!errors.jobTitle, frozen)}
-                        placeholder="Ex: Desenvolvedor Frontend Sênior"
-                    />
-                    {errors.jobTitle && <span style={errorStyle}>{errors.jobTitle}</span>}
-                </div>
-
-                <div>
-                    <label style={labelStyle}>E-mail *</label>
-                    <input
-                        type="email"
-                        value={personalInfo.email}
-                        onChange={(e) => onChange("email", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(!!errors.email, frozen)}
-                        placeholder="seu@email.com"
-                    />
-                    {errors.email && <span style={errorStyle}>{errors.email}</span>}
-                </div>
-
-                <div>
-                    <label style={labelStyle}>Telefone *</label>
-                    <input
-                        value={personalInfo.contact}
-                        onChange={(e) => onChange("contact", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(!!errors.contact, frozen)}
-                        placeholder="(11) 99999-9999"
-                    />
-                    {errors.contact && <span style={errorStyle}>{errors.contact}</span>}
-                </div>
-
-                <div style={{ gridColumn: "1 / -1" }}>
-                    <label style={labelStyle}>Endereço residencial</label>
-                    <input
-                        value={personalInfo.address}
-                        onChange={(e) => onChange("address", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(false, frozen)}
-                        placeholder="Rua, número, cidade - Estado"
-                    />
-                </div>
-
-                <div>
-                    <label style={labelStyle}>Salário desejado</label>
-                    <input
-                        value={personalInfo.desiredSalary}
-                        onChange={(e) => onChange("desiredSalary", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(false, frozen)}
-                        placeholder="Ex: R$ 8.000 / mês"
-                    />
-                </div>
-
-                <div>
-                    <label style={labelStyle}>Nível de Senioridade atual</label>
+                    <label htmlFor="pi-seniority" style={labelStyle}>Nível de Senioridade atual</label>
                     <select
+                        id="pi-seniority"
                         value={personalInfo.seniority}
                         onChange={(e) => onChange("seniority", e.target.value)}
                         onClick={onUnlock}
                         disabled={frozen}
-                        style={{ ...inputStyle(false, frozen), appearance: "none" }}
+                        aria-invalid={!!err("seniority")}
+                        style={{ ...inputStyle(!!err("seniority"), frozen), appearance: "none" }}
                     >
                         <option value="">Selecione...</option>
                         {seniorityOptions.map((s) => (
                             <option key={s} value={s}>{s}</option>
                         ))}
                     </select>
+                    {err("seniority") && <span style={errorStyle}>{err("seniority")}</span>}
                 </div>
 
-                <div>
-                    <label style={labelStyle}>URL do LinkedIn</label>
-                    <input
-                        value={personalInfo.linkedinUrl}
-                        onChange={(e) => onChange("linkedinUrl", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(false, frozen)}
-                        placeholder="linkedin.com/in/seuperfil"
-                    />
-                </div>
-
-                <div>
-                    <label style={labelStyle}>URL do portfólio</label>
-                    <input
-                        value={personalInfo.portfolio}
-                        onChange={(e) => onChange("portfolio", e.target.value)}
-                        onClick={onUnlock}
-                        readOnly={frozen}
-                        style={inputStyle(false, frozen)}
-                        placeholder="https://seusite.com"
-                    />
-                </div>
+                {LINK_FIELDS.map(([field, label, placeholder]) => input([field, label, placeholder]))}
 
                 <div style={{ gridColumn: "1 / -1" }}>
-                    <label style={labelStyle}>Resumo profissional</label>
+                    <label htmlFor="pi-professionalSummary" style={labelStyle}>Resumo profissional</label>
                     <textarea
+                        id="pi-professionalSummary"
                         value={personalInfo.professionalSummary}
                         onChange={(e) => onChange("professionalSummary", e.target.value)}
                         onClick={onUnlock}
                         readOnly={frozen}
                         maxLength={500}
                         rows={4}
-                        style={{ ...inputStyle(false, frozen), resize: "vertical" }}
+                        aria-invalid={!!err("professionalSummary")}
+                        style={{ ...inputStyle(!!err("professionalSummary"), frozen), resize: "vertical" }}
                         placeholder="Descreva sua experiência profissional resumidamente..."
                     />
+                    {err("professionalSummary") && <span style={errorStyle}>{err("professionalSummary")}</span>}
                     <p style={{ textAlign: "right", fontSize: 12, color: "rgb(var(--c-slate-600))", margin: "4px 0 0" }}>
                         {personalInfo.professionalSummary.length}/500 caracteres
                     </p>
