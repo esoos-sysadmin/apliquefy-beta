@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ExternalLink } from "lucide-react";
+import { CheckCircle2, ExternalLink } from "lucide-react";
 import { useAuthenticatedClient } from "../../../../lib/auth/client/clerk";
 import { timeLeft } from "../../../../lib/countdown";
 import type { ApplicationStatus } from "../../../../types/job";
@@ -38,8 +38,11 @@ export default function ConcluirPage({ params }: { params: Promise<{ id: string 
     const app = data?.data;
     const where = app ? `${app.jobTitle ?? "a vaga"}${app.companyName ? ` na ${app.companyName}` : ""}` : "";
 
+    // cada estado entra com fade (key remonta o bloco); o contador de tempo não participa da chave
+    const view = isLoading ? "loading" : error || !app ? "missing" : app.status === "needs_user" && app.liveViewUrl ? "needs_user" : (app.status ?? "other");
+
     return (
-        <section className="mx-auto flex w-full max-w-lg flex-col gap-4 text-fg">
+        <section key={view} className="mx-auto flex w-full max-w-lg animate-fade-in flex-col gap-4 text-fg">
             {isLoading ? (
                 <p className="text-muted">Carregando…</p>
             ) : error || !app ? (
@@ -58,7 +61,7 @@ export default function ConcluirPage({ params }: { params: Promise<{ id: string 
                         href={app.liveViewUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 font-medium text-white transition hover:bg-accent-hover"
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 font-medium text-white transition duration-base ease-motion hover:bg-accent-hover"
                     >
                         Abrir o navegador <ExternalLink size={16} />
                     </a>
@@ -68,6 +71,7 @@ export default function ConcluirPage({ params }: { params: Promise<{ id: string 
                 </>
             ) : app.status === "applied" ? (
                 <>
+                    <CheckCircle2 size={40} aria-hidden className="animate-pop text-emerald-400" />
                     <h1 className="text-xl font-semibold">Candidatura enviada</h1>
                     <p className="text-muted">Pronto: a candidatura para {where} foi concluída.</p>
                     <Link href="/relatorios" className="text-accent-text">Ver relatórios</Link>

@@ -42,7 +42,8 @@ export function SidebarCredits() {
                 background: isLoading ? "rgb(var(--c-fg) / 0.03)" : bgColor,
                 border: `1px solid ${isLoading ? "rgb(var(--c-fg) / 0.06)" : borderColor}`,
                 textDecoration: "none",
-                transition: "all 0.2s",
+                transition:
+                    "background-color var(--motion-base) var(--ease-motion), border-color var(--motion-base) var(--ease-motion), transform 90ms ease",
             }}
         >
             <Coins size={16} style={{ color: isLoading ? "rgb(var(--c-slate-600))" : textColor, flexShrink: 0 }} />

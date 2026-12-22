@@ -11,6 +11,7 @@ export function CreditPackageCard({
     onBuy,
     disabled = false,
     loading = false,
+    index = 0,
 }: {
     pkg: CreditPackage
     best?: boolean
@@ -20,10 +21,13 @@ export function CreditPackageCard({
     disabled?: boolean
     /** esta é a compra em andamento */
     loading?: boolean
+    /** posição na grade: escalona a entrada */
+    index?: number
 }) {
     return (
         <div
-            className={`flex flex-col rounded-2xl border-2 bg-surface p-5 transition-colors sm:p-6 ${
+            style={{ "--i": index } as React.CSSProperties}
+            className={`flex animate-slide-up flex-col rounded-2xl border-2 bg-surface p-5 transition-colors duration-base ease-motion sm:p-6 ${
                 best ? "border-accent ring-4 ring-accent-soft" : "border-line hover:border-line-strong"
             }`}
         >

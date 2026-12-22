@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { itemMotion, useListMotion } from "../../hooks/use-list-motion";
 import { inputStyle, sectionStyle, sectionTitle, labelStyle, gridTwoClass, errorStyle, addButtonStyle, addButtonClass, removeButtonStyle, sectionHeaderClass, itemCardClass } from "../../lib/constants/resume-styles";
 import { MonthYearPicker } from "../molecules/MonthYearPicker";
 import type { ResumeFormEducation } from "../../types/resume-form";
@@ -24,6 +25,7 @@ export function ResumeEducationSection({
     onUnlock?: () => void;
 }) {
     const frozen = !isEditing;
+    const motion = useListMotion(education.length, onRemove);
     const err = (i: number, field: string) => errors[`education.${i}.${field}`];
 
     return (
@@ -44,10 +46,11 @@ export function ResumeEducationSection({
             )}
 
             {education.map((edu, i) => (
-                <div key={i} className={itemCardClass}>
+                <div key={i} className={itemMotion.wrap} data-open={!motion.isRemoving(i)}>
+                <div className={`${itemCardClass} ${motion.isNew(i) ? itemMotion.enter : ""} ${motion.isRemoving(i) ? itemMotion.exit : ""}`}>
                     {isEditing && (
                         <div className="mb-2 flex justify-end">
-                            <button type="button" onClick={() => onRemove(i)} style={removeButtonStyle} className="inline-flex min-h-[44px] items-center gap-1.5 px-2 sm:min-h-0 sm:px-0">
+                            <button type="button" onClick={() => motion.remove(i)} style={removeButtonStyle} className="inline-flex min-h-[44px] items-center gap-1.5 px-2 sm:min-h-0 sm:px-0">
                                 <Trash2 size={16} className="sm:hidden" /> Remover
                             </button>
                         </div>
@@ -89,6 +92,7 @@ export function ResumeEducationSection({
                         </div>
                         </div>
                     </div>
+                </div>
                 </div>
             ))}
         </section>

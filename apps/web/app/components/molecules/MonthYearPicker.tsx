@@ -146,9 +146,9 @@ export function MonthYearPicker({
             {open && (
                 <>
                 {/* celular: o seletor vira modal centralizado (numa meia coluna não há onde ancorar) */}
-                <div className="fixed inset-0 z-40 bg-black/50 sm:hidden" onClick={() => setOpen(false)} />
+                <div className="fixed inset-0 z-40 animate-fade-in bg-black/50 sm:hidden" onClick={() => setOpen(false)} />
                 <div
-                    className="fixed left-1/2 top-1/2 z-50 w-[280px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 sm:absolute sm:left-0 sm:top-[calc(100%+6px)] sm:translate-x-0 sm:translate-y-0"
+                    className="fixed left-1/2 top-1/2 z-50 animate-fade-in w-[280px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 sm:absolute sm:left-0 sm:top-[calc(100%+6px)] sm:translate-x-0 sm:translate-y-0"
                     style={{
                         background: "rgb(var(--c-surface))",
                         border: "1px solid rgb(var(--c-line-strong))",

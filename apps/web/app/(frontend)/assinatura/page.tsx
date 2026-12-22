@@ -101,7 +101,7 @@ export default function AssinaturaPage() {
                             aria-label={`${credits} de ${plan?.credits} créditos`}
                             className="mt-4 h-2.5 overflow-hidden rounded-full bg-overlay"
                         >
-                            <div className={`h-full rounded-full ${LEVEL[level].bar}`} style={{ width: `${pct}%` }} />
+                            <div className={`h-full origin-left animate-grow-x rounded-full transition-[width,background-color] duration-slow ease-motion ${LEVEL[level].bar}`} style={{ width: `${pct}%` }} />
                         </div>
                     )}
 
@@ -167,7 +167,7 @@ export default function AssinaturaPage() {
             </div>
 
             {portalError && (
-                <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200 sm:flex-row sm:items-center sm:justify-between">
+                <div role="alert" className="flex animate-fade-in flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200 sm:flex-row sm:items-center sm:justify-between">
                     <p className="flex items-center gap-2">
                         <AlertTriangle size={16} className="shrink-0" />
                         Não conseguimos abrir o portal de pagamento. Tente de novo.
@@ -184,7 +184,7 @@ export default function AssinaturaPage() {
             )}
 
             {needsPortal && (
-                <section aria-label="Assinatura precisa de atenção" role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 sm:p-6">
+                <section aria-label="Assinatura precisa de atenção" role="alert" className="animate-fade-in rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 sm:p-6">
                     <p className="flex items-center gap-2 text-base font-semibold text-amber-200">
                         <AlertTriangle size={18} />
                         {status === "past_due" ? "Pagamento pendente" : status === "canceled" ? "Assinatura cancelada" : "Assinatura sem atividade"}
@@ -207,7 +207,7 @@ export default function AssinaturaPage() {
 
             {/* Oferta de upgrade */}
             {plan && nextPlan && hasActivePlan && (
-                <section aria-label="Oferta de upgrade" className="rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
+                <section aria-label="Oferta de upgrade" className="animate-slide-up rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-accent-text">
                         <Sparkles size={15} />
                         Oferta de upgrade

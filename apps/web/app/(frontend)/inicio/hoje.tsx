@@ -91,7 +91,7 @@ export function HojeView({ greeting, campaigns }: { greeting: string; campaigns:
                                 </button>
                             </div>
                         ) : (
-                            <>
+                            <div className="flex animate-fade-in flex-col gap-4">
                                 <p className="text-[40px] font-extrabold leading-none">
                                     {used}{" "}
                                     <span className="text-xl font-semibold text-muted">
@@ -101,12 +101,12 @@ export function HojeView({ greeting, campaigns }: { greeting: string; campaigns:
                                 {limit > 0 && (
                                     <>
                                         <div role="img" aria-label={`${used} de ${limit} candidaturas enviadas hoje`} className="h-3 overflow-hidden rounded-full bg-overlay">
-                                            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+                                            <div className="h-full origin-left animate-grow-x rounded-full bg-accent transition-[width] duration-slow ease-motion" style={{ width: `${pct}%` }} />
                                         </div>
                                         <p className="text-sm text-muted">Para quando chegar a {limit}. Amanhã recomeça sozinha.</p>
                                     </>
                                 )}
-                            </>
+                            </div>
                         )}
                     </section>
 
@@ -123,7 +123,7 @@ export function HojeView({ greeting, campaigns }: { greeting: string; campaigns:
                             </p>
                         ) : (
                             <ul className="flex flex-col">
-                                {metrics.history.slice(0, 5).map((a) => {
+                                {metrics.history.slice(0, 5).map((a, i) => {
                                     const s = STATUS[a.status ?? "pending"];
                                     const row = (
                                         <>
@@ -138,7 +138,7 @@ export function HojeView({ greeting, campaigns }: { greeting: string; campaigns:
                                         </>
                                     );
                                     return (
-                                        <li key={a.id} className="border-t border-line">
+                                        <li key={a.id} style={{ "--i": i } as React.CSSProperties} className="animate-slide-up border-t border-line">
                                             {a.status === "needs_user" ? (
                                                 <Link href={`/candidaturas/${a.id}/concluir`} className="flex items-center gap-4 py-3.5 hover:opacity-80">
                                                     {row}
@@ -178,7 +178,7 @@ export function HojeView({ greeting, campaigns }: { greeting: string; campaigns:
                                         <Pause size={16} aria-hidden /> Pausar
                                     </button>
                                     <Link
-                                        href={`/campanhas/${c.id}?aba=editar`}
+                                        href={`/campanhas?campanha=${c.id}&modo=editar`}
                                         className="flex h-11 flex-1 items-center justify-center rounded-xl border border-line-strong text-sm font-semibold hover:bg-sunken"
                                     >
                                         Editar

@@ -16,6 +16,8 @@ export default function ResumesPage() {
     const [sort, setSort] = useState<"newest" | "oldest" | "alpha">("newest");
     const [resumeToDelete, setResumeToDelete] = useState<Resume | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    // card que está saindo: fade-out antes de a exclusão tirá-lo da lista
+    const [leavingId, setLeavingId] = useState<string | null>(null);
     const { resumes, isLoading, error, refetch, deleteResume } = useResumes();
     const { campaigns, refetch: refetchCampaigns } = useCampaigns();
 
@@ -42,16 +44,21 @@ export default function ResumesPage() {
     async function handleDeleteResume() {
         if (!resumeToDelete) return;
 
+        // fecha o diálogo antes e só então o card sai: se a API falhar, o card volta sem pisca
+        const { id } = resumeToDelete;
+        setResumeToDelete(null);
         setIsDeleting(true);
+        setLeavingId(id);
 
         try {
-            await deleteResume(resumeToDelete.id);
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise((done) => setTimeout(done, 200));
+            await deleteResume(id);
             // o delete desativa as campanhas vinculadas; sem isto a lista de campanhas
             // fica em cache mostrando "ativa" para uma campanha sem currículo
             await refetchCampaigns();
-            setResumeToDelete(null);
         } finally {
             setIsDeleting(false);
+            setLeavingId(null);
         }
     }
 
@@ -121,7 +128,7 @@ export default function ResumesPage() {
             {isLoading ? (
                 <div className="grid gap-4 xl:grid-cols-2">
                     {Array.from({ length: 4 }).map((_, index) => (
-                        <ResumeCardSkeleton key={index} />
+                        <ResumeCardSkeleton key={index} index={index} />
                     ))}
                 </div>
             ) : error ? (
@@ -138,8 +145,8 @@ export default function ResumesPage() {
                 </div>
             ) : filteredResumes.length > 0 ? (
                 <div className="grid gap-4 xl:grid-cols-2">
-                    {filteredResumes.map((resume) => (
-                        <ResumeCard key={resume.id} resume={resume} onDelete={setResumeToDelete} />
+                    {filteredResumes.map((resume, index) => (
+                        <ResumeCard key={resume.id} index={index} leaving={leavingId === resume.id} resume={resume} onDelete={setResumeToDelete} />
                     ))}
                 </div>
             ) : resumes.length === 0 ? (

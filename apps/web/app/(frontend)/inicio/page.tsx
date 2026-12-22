@@ -88,7 +88,7 @@ export default function InicioPage() {
     };
 
     return (
-        <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 text-fg">
+        <section className="mx-auto flex w-full max-w-5xl animate-fade-in flex-col gap-8 text-fg">
             <header className="flex flex-col gap-2.5">
                 <p className="text-[15px] text-muted">{greeting}</p>
                 <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
@@ -111,7 +111,7 @@ export default function InicioPage() {
                             aria-valuenow={progress.doneCount}
                             className="h-2 max-w-[280px] flex-1 overflow-hidden rounded-full bg-overlay"
                         >
-                            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${(progress.doneCount / 3) * 100}%` }} />
+                            <div className="h-full origin-left animate-grow-x rounded-full bg-accent transition-[width] duration-slow ease-motion" style={{ width: `${(progress.doneCount / 3) * 100}%` }} />
                         </div>
                     </div>
 
@@ -154,7 +154,7 @@ function StepCard({ step, number, copy }: { step: OnboardingStep; number: number
     if (step.state === "done") {
         return (
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-4 sm:px-6 sm:py-5">
-                <div aria-hidden className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+                <div aria-hidden className="flex h-9 w-9 flex-none animate-pop items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
                     <Check size={20} strokeWidth={2.4} />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -22,6 +22,7 @@ export function FormErrorBanner({ title = "Não foi possível salvar. Corrija os
         <div
             ref={ref}
             role="alert"
+            className="animate-slide-up"
             style={{
                 background: "rgb(var(--c-red-500) / 0.08)",
                 border: "1px solid rgb(var(--c-red-500) / 0.35)",

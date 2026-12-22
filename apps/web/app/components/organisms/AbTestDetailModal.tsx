@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, FlaskConical, Search, Trophy, X } from "lucide-react";
 import { useAbTest } from "../../hooks/use-ab-tests";
+import { useLeave } from "../../hooks/use-presence";
 import type { AbTestApplication, AbTestVariantDetail, AbTestWinner } from "../../types/ab-test";
 
 const winnerOptions: { value: Exclude<AbTestWinner, null>; label: string }[] = [
@@ -54,6 +55,8 @@ function VariantSummary({
 export function AbTestDetailModal({ abTestId, onClose }: { abTestId: string; onClose: () => void }) {
     const { abTest, isLoading, error, setOutcome, setWinner } = useAbTest(abTestId);
     const [search, setSearch] = useState("");
+    // saída animada: o pai desmonta quando onClose roda, então a animação toca antes
+    const { leaving, leave } = useLeave(onClose, 200);
 
     const applications: (AbTestApplication & { variant: "A" | "B" })[] = abTest
         ? [
@@ -80,8 +83,8 @@ export function AbTestDetailModal({ abTestId, onClose }: { abTestId: string; onC
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ap-ink/75 px-4 py-8 backdrop-blur-sm">
-            <div className="flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+        <div className={`fixed inset-0 z-50 flex items-center justify-center bg-ap-ink/75 px-4 py-8 backdrop-blur-sm ${leaving ? "pointer-events-none animate-fade-out" : "animate-fade-in"}`}>
+            <div className={`flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_30px_80px_rgba(0,0,0,0.45)] ${leaving ? "animate-scale-out" : "animate-scale-in"}`}>
                 <div className="flex items-start justify-between border-b border-line bg-surface px-5 py-5">
                     <div className="flex items-start gap-3">
                         <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-300">
@@ -96,7 +99,7 @@ export function AbTestDetailModal({ abTestId, onClose }: { abTestId: string; onC
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={leave}
                         aria-label="Fechar painel do teste A/B"
                         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-raised hover:text-fg"
                     >
@@ -104,7 +107,7 @@ export function AbTestDetailModal({ abTestId, onClose }: { abTestId: string; onC
                     </button>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+                <div className={`min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 ${isLoading ? "" : "animate-fade-in"}`}>
                     {isLoading ? (
                         <div className="space-y-3">
                             <div className="grid gap-3 sm:grid-cols-2">

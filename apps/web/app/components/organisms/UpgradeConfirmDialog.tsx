@@ -32,12 +32,18 @@ export function UpgradeConfirmDialog({
     targetPlan,
     onClose,
     onUpgraded,
+    closing,
+    instant,
 }: {
     currentPlanSlug: string
     targetPlan: Plan
     onClose: () => void
     /** chamado quando o upgrade conclui (o diálogo some; saldo e plano já foram revalidados) */
     onUpgraded?: () => void
+    /** saída controlada pelo pai (UpsellModal); sem isso a própria casca anima a saída */
+    closing?: boolean
+    /** veio de outra tela do mesmo fluxo: sem entrada do fundo, só fade do conteúdo */
+    instant?: boolean
 }) {
     const { upgradeToPlan, previewUpgrade } = useSubscription()
     const { busy: loading, run } = useActionLock()
@@ -72,7 +78,9 @@ export function UpgradeConfirmDialog({
         })
 
     return (
-        <ModalShell labelledBy="upgrade-title" onClose={() => !loading && onClose()}>
+        <ModalShell labelledBy="upgrade-title" onClose={onClose} preventClose={loading} closing={closing} instant={instant}>
+            {(close) => (
+            <div className={instant ? "animate-fade-in" : undefined}>
             <p className="text-xs font-semibold uppercase tracking-wider text-accent-text">Upgrade de plano</p>
             <h2 id="upgrade-title" className="mt-1 pr-10 text-xl font-bold text-fg sm:text-2xl">
                 {current ? `${current.name} → ${targetPlan.name}` : `Upgrade para o ${targetPlan.name}`}
@@ -90,7 +98,7 @@ export function UpgradeConfirmDialog({
                     <dd className="font-semibold text-fg">{formatBRL(targetPlan.priceInCents)}/mês</dd>
                 </div>
                 {creditsToAdd !== null && (
-                    <div className="flex justify-between gap-3">
+                    <div className="flex animate-fade-in justify-between gap-3">
                         <dt className="text-muted">Créditos adicionados agora</dt>
                         <dd className="font-semibold text-fg">+{creditsToAdd.toLocaleString("pt-BR")}</dd>
                     </div>
@@ -100,7 +108,7 @@ export function UpgradeConfirmDialog({
                     <dd className="text-lg font-bold text-fg">{previewLoading ? "Calculando..." : amount !== null ? formatBRL(amount) : "—"}</dd>
                 </div>
             </dl>
-            <p className="mt-3 text-xs text-muted">
+            <p key={previewLoading ? "loading" : preview ? "preview" : "fallback"} className="mt-3 animate-fade-in text-xs text-muted">
                 {preview
                     ? "Valor proporcional ao tempo que falta no ciclo, calculado pelo Stripe e cobrado no cartão cadastrado. Já considera o que você pagou pelo plano atual. Os créditos também são proporcionais ao tempo restante; na renovação o saldo volta ao total do plano."
                     : previewLoading
@@ -120,7 +128,7 @@ export function UpgradeConfirmDialog({
                 </button>
                 <button
                     type="button"
-                    onClick={onClose}
+                    onClick={close}
                     disabled={loading}
                     className="inline-flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold text-muted disabled:opacity-60 transition hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
@@ -131,6 +139,8 @@ export function UpgradeConfirmDialog({
                     Cobrança segura via Stripe. Cancele quando quiser.
                 </p>
             </div>
+            </div>
+            )}
         </ModalShell>
     )
 }

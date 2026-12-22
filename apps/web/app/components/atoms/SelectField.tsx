@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { usePresence } from "../../hooks/use-presence";
 
 export function SelectField<T extends string>({
     value,
@@ -26,6 +27,7 @@ export function SelectField<T extends string>({
     const valueId = useId();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const { mounted, closing } = usePresence(open, 150);
     const selected = options.find((option) => option.value === value) ?? null;
 
     // mantém o comportamento do <option value=""> nativo que existia antes
@@ -71,11 +73,11 @@ export function SelectField<T extends string>({
                 />
             </button>
 
-            {open && (
+            {mounted && (
                 <ul
                     role="listbox"
                     aria-labelledby={labelledBy}
-                    className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-line-strong bg-surface p-1 shadow-2xl shadow-black/50"
+                    className={`absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-line-strong bg-surface p-1 shadow-2xl shadow-black/50 ${closing ? "pointer-events-none origin-top !animate-scale-out" : ""}`}
                 >
                     {items.map((option) => {
                         const active = option.value === value;

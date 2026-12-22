@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Search } from "lucide-react";
 
 export function TagInput({
@@ -15,6 +15,7 @@ export function TagInput({
     icon?: React.ReactNode;
 }) {
     const [input, setInput] = useState("");
+    const initial = useRef(new Set(tags));
 
     function commit() {
         const tag = input.trim();
@@ -52,7 +53,7 @@ export function TagInput({
                     {tags.map((tag) => (
                         <span
                             key={tag}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-overlay px-3 py-1 text-xs font-medium text-blue-400"
+                            className={`inline-flex items-center gap-1.5 rounded-full bg-overlay px-3 py-1 text-xs font-medium text-blue-400 ${initial.current.has(tag) ? "" : "animate-scale-in"}`}
                         >
                             {tag}
                             <button

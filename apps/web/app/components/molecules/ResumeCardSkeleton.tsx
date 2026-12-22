@@ -1,5 +1,6 @@
-export function ResumeCardSkeleton() {
+export function ResumeCardSkeleton({ index = 0 }: { index?: number }) {
     return (
+        <div style={{ "--i": Math.min(index, 8) } as React.CSSProperties} className="animate-fade-in">
         <article className="flex min-h-[220px] animate-pulse overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="flex flex-1 flex-col justify-between p-6">
                 <div className="space-y-4">
@@ -12,5 +13,6 @@ export function ResumeCardSkeleton() {
             </div>
             <div className="hidden w-44 shrink-0 border-l border-line bg-sunken lg:block" />
         </article>
+        </div>
     );
 }

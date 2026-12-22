@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sectionStyle, sectionTitle } from "../../lib/constants/resume-styles";
 
 export function ResumeSkillsSection({
@@ -15,6 +15,24 @@ export function ResumeSkillsSection({
     onRemove: (skill: string) => void;
 }) {
     const [skillInput, setSkillInput] = useState("");
+    // chips do 1º render não animam; o novo entra com scale-in e o removido sai com scale-out antes de sumir
+    const known = useRef(skills.length);
+    const [leaving, setLeaving] = useState<string | null>(null);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => {
+        known.current = skills.length;
+    });
+    useEffect(() => () => clearTimeout(timer.current), []); // não chama onRemove depois de desmontar
+
+    function removeSkill(skill: string) {
+        if (leaving !== null) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onRemove(skill);
+        setLeaving(skill);
+        timer.current = setTimeout(() => {
+            setLeaving(null);
+            onRemove(skill);
+        }, 150);
+    }
 
     function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
         if (e.key === "Enter" && skillInput.trim()) {
@@ -42,14 +60,14 @@ export function ResumeSkillsSection({
             )}
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {skills.map((skill) => (
-                    <span key={skill} className="max-w-full break-words" style={{ background: "rgb(var(--c-accent-soft))", color: "rgb(var(--c-accent-text))", borderRadius: 99, padding: "4px 12px", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
+                {skills.map((skill, i) => (
+                    <span key={skill} className={`max-w-full break-words ${leaving === skill ? "animate-scale-out" : i >= known.current ? "animate-scale-in" : ""}`} style={{ background: "rgb(var(--c-accent-soft))", color: "rgb(var(--c-accent-text))", borderRadius: 99, padding: "4px 12px", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
                         {skill}
                         {isEditing && (
                             <button
                                 type="button"
                                 aria-label={`Remover ${skill}`}
-                                onClick={() => onRemove(skill)}
+                                onClick={() => removeSkill(skill)}
                                 className="max-sm:relative max-sm:-my-3 max-sm:-mr-3 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center"
                                 style={{ background: "none", border: "none", color: "rgb(var(--c-accent-text))", cursor: "pointer", fontSize: 14, padding: 0, lineHeight: 1 }}
                             >

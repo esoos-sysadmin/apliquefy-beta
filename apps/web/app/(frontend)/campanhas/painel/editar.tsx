@@ -1,13 +1,12 @@
 "use client";
 
-// Aba "Editar". Canal e plataforma são fixos. Nome, currículo, ritmo e (nuvem) as vagas e a nota
+// Modo "Editar" do painel. Canal e plataforma são fixos. Nome, currículo, ritmo e (nuvem) as vagas e a nota
 // mínima vão no PATCH /campaigns/[id]; filtros de LinkedIn/InfoJobs continuam só leitura.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { mutate as revalidate } from "swr";
-import { Check, Info, Lock, Pencil, Trash2 } from "lucide-react";
+import { Check, Info, Lock, Trash2 } from "lucide-react";
 import { SelectField } from "../../../components/atoms/SelectField";
 import { ConfirmDialog } from "../../../components/molecules/ConfirmDialog";
 import { FormErrorBanner } from "../../../components/molecules/FormErrorBanner";
@@ -28,8 +27,19 @@ const WHERE = { ats: "Sites de empresas (nuvem)", linkedin: "LinkedIn (app no co
 const inputClass =
     "h-12 w-full rounded-xl border border-line-strong bg-sunken px-4 text-sm text-fg outline-none transition placeholder:text-slate-500 focus:border-accent";
 
-export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign; onDirtyChange: (dirty: boolean) => void }) {
-    const router = useRouter();
+export function EditarCampanha({
+    campaign,
+    onChanges,
+    onDone,
+    onDeleted,
+}: {
+    campaign: Campaign;
+    /** nº de alterações não salvas (o painel mostra no cabeçalho e protege as saídas) */
+    onChanges: (count: number) => void;
+    /** salvou ou cancelou: volta para a visão geral */
+    onDone: () => void;
+    onDeleted: () => void;
+}) {
     const { resumes } = useResumes();
     const { balance } = useCredits();
     const { updateCampaign, deleteCampaign } = useCampaigns();
@@ -55,19 +65,17 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
     const atsChanged = vagasChanged || fitChanged;
     const changes = [name !== campaign.name, resumeId !== (campaign.resumeId ?? ""), dailyLimit !== (campaign.dailyLimit ?? 50), vagasChanged, fitChanged].filter(Boolean).length;
 
-    // avisa a página para proteger as outras saídas (abas, link de volta, fechar a aba do navegador)
     useEffect(() => {
-        onDirtyChange(changes > 0);
-        return () => onDirtyChange(false);
-    }, [changes, onDirtyChange]);
+        onChanges(changes);
+        return () => onChanges(0);
+    }, [changes, onChanges]);
     const params = getCampaignParams(campaign);
     const credits = balance?.balance;
-    const overview = `/campanhas/${campaign.id}`;
 
     async function save() {
         // sem alterações: nada a enviar (o botão fica ativo para o 1º clique valer mesmo com texto
         // pendente no campo de cargos: o blur o confirma antes e `changes` já vem atualizado)
-        if (changes === 0) return router.replace(overview);
+        if (changes === 0) return onDone();
         // mesmas regras do updateCampaignSchema, para não estourar 400 à toa
         const found: FieldError[] = [];
         if (name.trim().length < 3) found.push({ path: "name", label: "Nome da campanha", message: "Use ao menos 3 caracteres" });
@@ -88,7 +96,7 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
             });
             // o card "Hoje" e os totais usam o limite da campanha: refaz as métricas (desta e da lista geral)
             await revalidate((key) => Array.isArray(key) && key[0] === "application-metrics");
-            router.push(overview);
+            onDone();
         } catch (error) {
             if (error instanceof ApiError && error.status === 400 && error.details) setErrors(flattenZodErrorTree(error.details));
         } finally {
@@ -100,7 +108,7 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
         setDeleting(true);
         try {
             await deleteCampaign(campaign.id);
-            router.push("/campanhas");
+            onDeleted();
         } catch {
             setDeleting(false);
             setConfirmDelete(false);
@@ -108,17 +116,11 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
     }
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-                <div role="note" className="flex min-w-0 flex-1 items-start gap-2.5 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
-                    <Info size={18} className="mt-0.5 shrink-0 text-accent-text" aria-hidden />
-                    Mudanças valem para as próximas vagas. O que já foi enviado não muda.
-                </div>
-                {changes > 0 && (
-                    <span className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent-text" role="status">
-                        <Pencil size={12} aria-hidden /> {changes} {changes === 1 ? "alteração" : "alterações"}
-                    </span>
-                )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
+            <div role="note" className="flex items-start gap-2.5 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
+                <Info size={18} className="mt-0.5 shrink-0 text-accent-text" aria-hidden />
+                Mudanças valem para as próximas vagas. O que já foi enviado não muda.
             </div>
 
             <FormErrorBanner errors={errors} />
@@ -271,11 +273,13 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
                 <Trash2 size={18} aria-hidden /> Excluir campanha
             </button>
 
-            <footer className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border">
+          </div>
+
+            <footer className="flex flex-none items-center gap-3 border-t border-line bg-surface px-5 py-4 md:justify-between">
                 <button
                     type="button"
-                    onClick={() => (changes > 0 ? setConfirmDiscard(true) : router.replace(overview))}
-                    className="flex h-12 items-center rounded-xl border border-line-strong px-6 font-semibold hover:bg-sunken"
+                    onClick={() => (changes > 0 ? setConfirmDiscard(true) : onDone())}
+                    className="flex h-12 flex-1 items-center justify-center rounded-xl border border-line-strong px-6 font-semibold hover:bg-sunken md:flex-none"
                 >
                     Cancelar
                 </button>
@@ -283,10 +287,10 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    className="inline-flex h-12 items-center gap-2 rounded-xl bg-accent px-6 font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-12 flex-[2] items-center justify-center gap-2 rounded-xl bg-accent px-6 font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 md:flex-none"
                 >
                     {!saving && <Check size={18} aria-hidden />}
-                    {saving ? "Salvando..." : "Salvar alterações"}
+                    {saving ? "Salvando..." : (<><span className="md:hidden">Salvar</span><span className="hidden md:inline">Salvar alterações</span></>)}
                 </button>
             </footer>
 
@@ -298,7 +302,7 @@ export function EditarCampanha({ campaign, onDirtyChange }: { campaign: Campaign
                 cancelLabel="Continuar editando"
                 danger
                 onCancel={() => setConfirmDiscard(false)}
-                onConfirm={() => router.replace(overview)}
+                onConfirm={onDone}
             />
 
             <ConfirmDialog

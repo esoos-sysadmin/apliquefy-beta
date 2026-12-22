@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Check, ChevronRight, Copy, FileText, Loader2, Pencil, Save, ShieldCheck, Sparkles, ThumbsUp } from "lucide-react";
 import { useResumes } from "../../../hooks/use-resumes";
@@ -61,7 +61,7 @@ function ResumeOption({ resume, selected, onSelect }: { resume: Resume; selected
             role="radio"
             aria-checked={selected}
             onClick={onSelect}
-            className={`flex w-full items-center gap-3.5 rounded-2xl border-2 bg-surface p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-4 ${
+            className={`flex w-full items-center gap-3.5 rounded-2xl border-2 bg-surface p-3.5 text-left transition-colors duration-base ease-motion focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-4 ${
                 selected ? "border-accent ring-4 ring-accent-soft" : "border-line hover:border-line-strong"
             }`}
         >
@@ -191,7 +191,7 @@ function AnalyzeResumeInner() {
             }`;
 
         return (
-            <section className="mx-auto flex w-full max-w-4xl flex-col gap-5 text-fg sm:gap-6">
+            <section key="result" className="mx-auto flex w-full max-w-4xl animate-slide-up flex-col gap-5 text-fg sm:gap-6">
                 <nav aria-label="Você está em" className="flex items-center gap-1.5 text-sm text-muted">
                     <Link href="/curriculos" className="flex min-h-8 items-center transition-colors hover:text-fg">Currículos</Link>
                     <ChevronRight size={14} aria-hidden />
@@ -257,13 +257,14 @@ function AnalyzeResumeInner() {
                     </div>
                 ) : (
                     <div className="flex flex-col gap-4">
-                        {shown.map((s) => {
+                        {shown.map((s, i) => {
                             const suggested = Array.isArray(s.suggestedValue) ? s.suggestedValue.join(", ") : s.suggestedValue;
                             const active = chosen.has(s.id);
                             return (
                                 <article
                                     key={s.id}
-                                    className={`overflow-hidden rounded-2xl border-2 bg-surface transition-colors ${active ? "border-accent ring-4 ring-accent-soft" : "border-line"}`}
+                                    style={{ "--i": Math.min(i, 6) } as CSSProperties}
+                                    className={`animate-slide-up overflow-hidden rounded-2xl border-2 bg-surface transition-colors duration-base ${active ? "border-accent ring-4 ring-accent-soft" : "border-line"}`}
                                 >
                                     <div className="flex gap-3 p-4 sm:p-5">
                                         <button
@@ -276,7 +277,7 @@ function AnalyzeResumeInner() {
                                                 active ? "border-accent bg-accent" : "border-line-strong bg-surface"
                                             }`}
                                         >
-                                            {active && <Check size={16} strokeWidth={3} />}
+                                            {active && <Check size={16} strokeWidth={3} className="animate-pop" />}
                                         </button>
                                         <div className="min-w-0 flex-1">
                                             <span className="inline-flex h-6 items-center rounded-full bg-overlay px-2.5 text-xs font-semibold text-muted">{s.section}</span>
@@ -341,7 +342,7 @@ function AnalyzeResumeInner() {
     // ── Estado 2: analisando ─────────────────────────────────────────────
     if (analyzing) {
         return (
-            <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 text-fg sm:gap-6">
+            <section key="analyzing" className="mx-auto flex w-full max-w-6xl animate-fade-in flex-col gap-5 text-fg sm:gap-6">
                 <PageHeader />
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6">
                     <div role="status" aria-live="polite" className={`${card} flex flex-col gap-5`}>
@@ -355,20 +356,24 @@ function AnalyzeResumeInner() {
                             </div>
                         </div>
                         <div aria-hidden className="h-2 overflow-hidden rounded-full bg-overlay">
-                            <div className="h-full w-2/3 animate-pulse rounded-full bg-accent" />
+                            {/* os passos são por tempo (a API devolve tudo de uma vez): a barra acompanha o passo atual */}
+                            <div
+                                className="h-full rounded-full bg-accent transition-[width] duration-slow ease-motion"
+                                style={{ width: `${((step + 1) / (ANALYZING_STEPS.length + 1)) * 100}%` }}
+                            />
                         </div>
                         <ol className="flex flex-col gap-4">
                             {ANALYZING_STEPS.map((s, i) => {
                                 const done = i < step;
                                 const current = i === step;
                                 return (
-                                    <li key={s.title} className={`flex items-start gap-3 ${!done && !current ? "opacity-50" : ""}`}>
+                                    <li key={s.title} className={`flex items-start gap-3 transition-opacity duration-base ease-motion ${!done && !current ? "opacity-50" : ""}`}>
                                         <span
-                                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-base ease-motion ${
                                                 done ? "bg-emerald-500 text-white" : current ? "border-2 border-accent text-accent" : "border-2 border-line-strong"
                                             }`}
                                         >
-                                            {done ? <Check size={14} strokeWidth={3} /> : current ? <Loader2 size={13} className="animate-spin" /> : null}
+                                            {done ? <Check size={14} strokeWidth={3} className="animate-pop" /> : current ? <Loader2 size={13} className="animate-spin" /> : null}
                                         </span>
                                         <span className="flex min-w-0 flex-col">
                                             <span className="text-[15px] font-semibold text-fg">{s.title}</span>
@@ -405,7 +410,7 @@ function AnalyzeResumeInner() {
     // ── Estado 1: escolher ───────────────────────────────────────────────
     const afterBalance = credits !== null ? credits - RESUME_ANALYSIS_COST : null;
     return (
-        <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 text-fg sm:gap-6">
+        <section key="choose" className="mx-auto flex w-full max-w-6xl animate-fade-in flex-col gap-5 text-fg sm:gap-6">
             <PageHeader />
 
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6">
@@ -416,14 +421,25 @@ function AnalyzeResumeInner() {
                             <h2 className="text-lg font-bold">Qual currículo?</h2>
                         </div>
                         {isLoading ? (
-                            <div className="flex h-14 items-center rounded-xl border border-line-strong bg-sunken px-4 text-sm text-muted">Carregando currículos...</div>
+                            <div role="status" aria-label="Carregando currículos" className="flex flex-col gap-2.5">
+                                {[0, 1].map((i) => (
+                                    <div key={i} aria-hidden className="flex h-[72px] animate-pulse items-center gap-3.5 rounded-2xl border-2 border-line bg-sunken p-3.5 sm:p-4">
+                                        <div className="h-11 w-11 shrink-0 rounded-xl bg-overlay" />
+                                        <div className="flex flex-1 flex-col gap-2">
+                                            <div className="h-3.5 w-1/2 rounded bg-overlay" />
+                                            <div className="h-3 w-1/3 rounded bg-overlay" />
+                                        </div>
+                                        <div className="h-[22px] w-[22px] shrink-0 rounded-full bg-overlay" />
+                                    </div>
+                                ))}
+                            </div>
                         ) : resumes.length === 0 ? (
                             <div className="flex h-14 items-center rounded-xl border border-line-strong bg-sunken px-4 text-sm text-muted">
                                 Nenhum currículo —{" "}
                                 <Link href="/curriculos/novo" className="ml-1 font-semibold text-accent-text hover:text-accent-hover">crie um primeiro</Link>
                             </div>
                         ) : (
-                            <div role="radiogroup" aria-label="Currículo" className="flex flex-col gap-2.5">
+                            <div role="radiogroup" aria-label="Currículo" className="flex animate-fade-in flex-col gap-2.5">
                                 {resumes.map((r) => (
                                     <ResumeOption key={r.id} resume={r} selected={r.id === selectedId} onSelect={() => setSelectedId(r.id)} />
                                 ))}
