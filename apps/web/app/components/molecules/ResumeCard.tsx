@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { Download, FileText, Pencil, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "../../lib/date";
 import { getResumeMeta } from "../../lib/helpers/resume";
@@ -10,15 +11,27 @@ import type { Resume } from "../../types/resume";
 export function ResumeCard({
     resume,
     onDelete,
+    index = 0,
+    leaving = false,
 }: {
     resume: Resume;
     onDelete: (resume: Resume) => void;
+    /** posição na lista: escalona a entrada (só ao montar) */
+    index?: number;
+    /** saindo da lista (exclusão): fade-out */
+    leaving?: boolean;
 }) {
+    // se a exclusão falhar o card volta com fade-in suave, sem refazer a entrada em slide-up
+    const hadLeft = useRef(false);
+    if (leaving) hadLeft.current = true;
     const meta = getResumeMeta(resume);
     const isSynced = meta.status === "synced";
 
     return (
-        <article className="group relative flex cursor-pointer overflow-hidden rounded-xl sm:min-h-[220px] sm:rounded-2xl border border-line bg-surface transition-colors hover:border-accent/50 hover:bg-raised">
+        <article
+            style={{ "--i": hadLeft.current ? 0 : Math.min(index, 8) } as React.CSSProperties}
+            className={`${leaving ? "animate-fade-out" : hadLeft.current ? "animate-fade-in" : "animate-slide-up"} group relative flex cursor-pointer overflow-hidden rounded-xl sm:min-h-[220px] sm:rounded-2xl border border-line bg-surface transition-[color,background-color,border-color,transform] duration-base ease-motion hover:border-accent/50 hover:bg-raised active:scale-[0.99]`}
+        >
             <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-6">
                 <div>
                     <div className="mb-3 flex items-start sm:mb-5 justify-between gap-4">

@@ -24,9 +24,13 @@ export function Sidebar() {
                     <Menu size={20} />
                 </button>
             </header>
-            {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
+            <div
+                className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-slow ease-motion lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+                onClick={() => setOpen(false)}
+                aria-hidden
+            />
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col justify-between overflow-y-auto border-r border-line bg-surface px-4 py-6 transition-transform lg:translate-x-0 ${
+                className={`fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col justify-between overflow-y-auto border-r border-line bg-surface px-4 py-6 transition-transform duration-slow ease-motion lg:translate-x-0 ${
                     open ? "translate-x-0" : "-translate-x-full"
                 }`}
             >

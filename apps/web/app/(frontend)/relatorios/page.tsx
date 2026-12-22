@@ -83,9 +83,14 @@ function Disclosure({ title, hint, children }: { title: string; hint?: string; c
                     <span className="block text-[15px] font-semibold">{title}</span>
                     {hint ? <span className="block text-[13px] text-muted">{hint}</span> : null}
                 </span>
-                <ChevronDown size={18} aria-hidden className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+                <ChevronDown size={18} aria-hidden className={`shrink-0 text-muted transition-transform duration-base ease-motion ${open ? "rotate-180" : ""}`} />
             </button>
-            {open ? <div className="pb-4">{children}</div> : null}
+            <div className="collapsible" data-open={open}>
+                {/* sem padding no filho direto: ele precisa colapsar a 0 */}
+                <div>
+                    <div className="pb-4">{children}</div>
+                </div>
+            </div>
         </div>
     );
 }
@@ -98,15 +103,15 @@ function Bars({ days, period }: { days: { date: string; count: number }[]; perio
             aria-label={`Vagas analisadas por dia nos últimos ${period} dias: ${days.map((d) => `${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${d.count}`).join(", ")}`}
             className={`flex h-44 items-end ${period === 7 ? "gap-2 sm:gap-4" : "gap-1 sm:gap-2"}`}
         >
-            {days.map((d) => {
+            {days.map((d, i) => {
                 const empty = d.count === 0;
                 return (
-                    <div key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                    <div key={d.date} style={{ "--i": Math.min(i, 14) } as React.CSSProperties} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                         <span className={`text-xs font-semibold ${empty ? "text-orange-400" : "text-fg"}`}>{d.count}</span>
                         {empty ? (
                             <div className="h-3 w-full rounded-md border border-dashed border-orange-400/70 bg-orange-500/10" />
                         ) : (
-                            <div className="w-full rounded-md bg-accent" style={{ height: `${Math.max(6, (d.count / max) * 100)}%` }} />
+                            <div className="w-full origin-bottom animate-grow-y rounded-md bg-accent transition-[height] duration-slow ease-motion" style={{ height: `${Math.max(6, (d.count / max) * 100)}%` }} />
                         )}
                         <span className="text-[11px] capitalize text-muted sm:text-xs">{period === 7 ? weekday(d.date) : dayNum(d.date)}</span>
                     </div>
@@ -313,7 +318,7 @@ function Reports() {
                             {overview.isLoading ? "—" : analyzed}{" "}
                             <span className="text-xl font-semibold text-muted">{analyzed === 1 ? "vaga analisada" : "vagas analisadas"}</span>
                         </p>
-                        {overview.isLoading ? <div className="h-44 animate-pulse rounded-xl bg-overlay" /> : <Bars days={days} period={period} />}
+                        {overview.isLoading ? <div className="h-44 animate-pulse rounded-xl bg-overlay" /> : <Bars key={period} days={days} period={period} />}
                     </section>
 
                     {attention ? (
@@ -371,11 +376,11 @@ function Reports() {
                                 <div
                                     role="img"
                                     aria-label={`Das ${summary.total} vagas: ${summary.applied} enviadas, ${summary.skipped} puladas, ${summary.failed} falharam${inFlight ? `, ${inFlight} em andamento` : ""}`}
-                                    className="flex h-3 overflow-hidden rounded-full bg-overlay"
+                                    className="flex h-3 origin-left animate-grow-x overflow-hidden rounded-full bg-overlay"
                                 >
-                                    <div className="h-full bg-emerald-400" style={{ width: `${pct(summary.applied)}%` }} />
-                                    <div className="h-full bg-line-strong" style={{ width: `${pct(summary.skipped)}%` }} />
-                                    <div className="h-full bg-rose-400" style={{ width: `${pct(summary.failed)}%` }} />
+                                    <div className="h-full bg-emerald-400 transition-[width] duration-slow ease-motion" style={{ width: `${pct(summary.applied)}%` }} />
+                                    <div className="h-full bg-line-strong transition-[width] duration-slow ease-motion" style={{ width: `${pct(summary.skipped)}%` }} />
+                                    <div className="h-full bg-rose-400 transition-[width] duration-slow ease-motion" style={{ width: `${pct(summary.failed)}%` }} />
                                 </div>
                                 <ul className="flex flex-col">
                                     <PipelineRow
@@ -444,7 +449,7 @@ function Reports() {
                                         setFilter(c.value);
                                         setPage(1);
                                     }}
-                                    className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${focus} ${
+                                    className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors duration-base ease-motion ${focus} ${
                                         filter === c.value ? "border-accent bg-accent-soft text-accent-text" : "border-line-strong text-muted hover:bg-sunken hover:text-fg"
                                     }`}
                                 >
@@ -461,7 +466,8 @@ function Reports() {
                         ) : groups.length === 0 ? (
                             <p className="py-8 text-center text-sm text-muted">Nenhuma candidatura encontrada.</p>
                         ) : (
-                            groups.map((g) => (
+                            <div key={`${filter}-${page}`} className="animate-fade-in">
+                            {groups.map((g) => (
                                 <div key={g.key}>
                                     <h3 className="mt-4 flex items-baseline gap-2 text-sm font-bold">
                                         {g.label}
@@ -473,7 +479,8 @@ function Reports() {
                                         ))}
                                     </ul>
                                 </div>
-                            ))
+                            ))}
+                            </div>
                         )}
 
                         {totalPages > 1 ? (
@@ -527,7 +534,7 @@ function Reports() {
                                                     aria-label={`${c.used} de ${c.limit || "sem limite"} hoje`}
                                                     className="mt-1.5 h-2 overflow-hidden rounded-full bg-overlay"
                                                 >
-                                                    <div className={`h-full rounded-full ${p >= 100 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${p}%` }} />
+                                                    <div className={`h-full rounded-full transition-[width,background-color] duration-slow ease-motion ${p >= 100 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${p}%` }} />
                                                 </div>
                                             </li>
                                         );
@@ -615,7 +622,7 @@ function ReasonList({ reasons, total }: { reasons: { reason: string; count: numb
                         </span>
                     </div>
                     <div aria-hidden className="h-2 overflow-hidden rounded-full bg-overlay">
-                        <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (r.count / total) * 100)}%` }} />
+                        <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-motion" style={{ width: `${Math.min(100, (r.count / total) * 100)}%` }} />
                     </div>
                 </li>
             ))}

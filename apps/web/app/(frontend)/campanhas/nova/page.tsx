@@ -311,25 +311,31 @@ function NewCampaignWizard() {
                         const content = (
                             <>
                                 <span
-                                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-                                        done ? "bg-emerald-500/15 text-emerald-400" : current ? "bg-accent text-white" : "border border-line-strong text-muted"
+                                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs transition-colors duration-base ease-motion ${
+                                        done ? "bg-emerald-500/15 text-emerald-400" : current ? "animate-pop bg-accent text-white" : "border border-line-strong text-muted"
                                     }`}
                                 >
-                                    {done ? <Check size={14} strokeWidth={3} aria-label="Concluído" /> : n}
+                                    {done ? <Check size={14} strokeWidth={3} aria-label="Concluído" className="animate-pop" /> : n}
                                 </span>
                                 <span className={current ? "" : "sr-only md:not-sr-only"}>{name}</span>
                             </>
                         );
                         return (
                             <li key={name} aria-current={current ? "step" : undefined} className="flex items-center gap-2">
-                                {i > 0 && <span aria-hidden className="h-px w-4 bg-line-strong" />}
+                                {i > 0 && (
+                                    <span aria-hidden className="relative h-px w-4 overflow-hidden bg-line-strong">
+                                        <span
+                                            className={`absolute inset-0 origin-left bg-accent transition-transform duration-slow ease-motion ${n <= step ? "scale-x-100" : "scale-x-0"}`}
+                                        />
+                                    </span>
+                                )}
                                 {done ? (
                                     <button type="button" onClick={() => goTo(n)} className="flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 text-sm hover:bg-sunken">
                                         {content}
                                     </button>
                                 ) : (
                                     <span
-                                        className={`flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 text-sm ${
+                                        className={`flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 text-sm transition-colors duration-base ease-motion ${
                                             current ? "bg-accent-soft font-semibold text-accent-text" : "text-muted"
                                         }`}
                                     >
@@ -347,6 +353,7 @@ function NewCampaignWizard() {
 
             <div className="flex flex-wrap items-start gap-8">
                 <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+                    <div key={step} className="flex animate-slide-up flex-col gap-6">
                     <div className="space-y-2">
                         <p className="text-sm font-semibold text-accent-text">Passo {step} de 4</p>
                         <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{STEP_COPY[step].title}</h1>
@@ -355,7 +362,7 @@ function NewCampaignWizard() {
 
                     <FormErrorBanner errors={apiErrors} />
                     {localError && (
-                        <div ref={localErrorRef} role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+                        <div ref={localErrorRef} role="alert" className="animate-slide-up rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
                             {localError}
                         </div>
                     )}
@@ -406,7 +413,17 @@ function NewCampaignWizard() {
 
                     {step === 2 &&
                         (isLoadingResumes ? (
-                            <div className="h-40 animate-pulse rounded-2xl bg-sunken" />
+                            <div role="status" aria-label="Carregando currículos" className="flex flex-col gap-3">
+                                {[0, 1, 2].map((i) => (
+                                    <div key={i} aria-hidden className="flex h-[90px] animate-pulse items-center gap-4 rounded-2xl border border-line bg-sunken p-5">
+                                        <div className="h-12 w-12 shrink-0 rounded-xl bg-overlay" />
+                                        <div className="flex flex-1 flex-col gap-2">
+                                            <div className="h-4 w-1/2 rounded bg-overlay" />
+                                            <div className="h-3 w-1/3 rounded bg-overlay" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         ) : resumes.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
                                 <p className="text-lg font-semibold">Você ainda não tem currículo.</p>
@@ -421,7 +438,7 @@ function NewCampaignWizard() {
                         ) : (
                             <>
                                 {isAbTest && <p className="text-sm font-semibold">Currículo A</p>}
-                                <div role="radiogroup" aria-label="Currículo" className="flex flex-col gap-3">
+                                <div role="radiogroup" aria-label="Currículo" className="flex animate-fade-in flex-col gap-3">
                                     {resumes.map((r) => (
                                         <Choice key={r.id} checked={resumeId === r.id} onSelect={() => setResumeId(r.id)}>
                                             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
@@ -465,7 +482,7 @@ function NewCampaignWizard() {
                                             />
                                         </label>
                                         {abTest && (
-                                            <div className="grid gap-4 border-t border-line pt-4 lg:grid-cols-2">
+                                            <div className="grid animate-slide-up gap-4 border-t border-line pt-4 lg:grid-cols-2">
                                                 <label className="block space-y-2">
                                                     <span className="text-sm font-medium">Currículo B</span>
                                                     <SelectField
@@ -586,6 +603,7 @@ function NewCampaignWizard() {
                             )}
                         </>
                     )}
+                    </div>
                 </div>
 
                 <aside aria-label="Resumo da campanha" className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
@@ -666,7 +684,7 @@ function Choice({
             aria-checked={checked}
             aria-disabled={disabled || undefined}
             onClick={() => !disabled && onSelect()}
-            className={`relative flex w-full gap-4 rounded-2xl bg-surface p-5 pr-14 text-left transition ${column ? "flex-col gap-1.5" : "items-start"} ${
+            className={`relative flex w-full gap-4 rounded-2xl bg-surface p-5 pr-14 text-left transition duration-base ease-motion ${column ? "flex-col gap-1.5" : "items-start"} ${
                 checked ? "border-2 border-accent p-[19px] pr-[55px] shadow-[0_0_0_4px_rgb(var(--c-accent-soft))]" : "border border-line-strong hover:border-accent"
             } ${disabled ? "cursor-not-allowed opacity-50 grayscale" : ""}`}
         >

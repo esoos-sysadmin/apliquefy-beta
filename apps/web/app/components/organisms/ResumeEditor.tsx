@@ -29,17 +29,17 @@ import type { CreateResumeInput, Resume, ResumeLanguage, ResumeTemplate } from "
 
 // Hover com leve elevação + brilho; o ícone (group-hover) cresce junto.
 const toolButton =
-    "group inline-flex h-11 items-center sm:h-10 gap-2 whitespace-nowrap rounded-[10px] border border-blue-500 px-3.5 text-[13px] font-semibold text-blue-300 no-underline transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-blue-500/15 hover:text-fg hover:shadow-[0_8px_24px_rgb(var(--c-accent) / 0.25)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60";
+    "group inline-flex h-11 items-center sm:h-10 gap-2 whitespace-nowrap rounded-[10px] border border-blue-500 px-3.5 text-[13px] font-semibold text-blue-300 no-underline transition-all duration-base ease-motion hover:-translate-y-0.5 hover:bg-blue-500/15 hover:text-fg hover:shadow-[0_8px_24px_rgb(var(--c-accent) / 0.25)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60";
 // Botões da barra de ações: no celular preenchem a célula do grid (mesma largura e altura).
 const toolFull = "w-full justify-center sm:w-auto";
-const toolIcon = "transition-transform duration-200 group-hover:scale-110";
+const toolIcon = "transition-transform duration-base group-hover:scale-110";
 
 const zoomButton =
-    "inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg px-2 text-xs font-semibold text-slate-300 transition-all duration-150 hover:bg-blue-500/15 hover:text-fg active:scale-90";
+    "inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg px-2 text-xs font-semibold text-slate-300 transition-all duration-fast hover:bg-blue-500/15 hover:text-fg active:scale-90";
 
 const menuItem =
-    "group/item flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 sm:min-h-0 text-left text-[13px] text-slate-200 transition-all duration-150 ease-out hover:translate-x-1 hover:bg-blue-500/15 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50";
-const menuIcon = "shrink-0 text-slate-400 transition-all duration-150 group-hover/item:scale-110 group-hover/item:text-blue-300";
+    "group/item flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 sm:min-h-0 text-left text-[13px] text-slate-200 transition-all duration-fast ease-motion hover:translate-x-1 hover:bg-blue-500/15 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50";
+const menuIcon = "shrink-0 text-slate-400 transition-all duration-fast group-hover/item:scale-110 group-hover/item:text-blue-300";
 
 // Largura de uma A4 a 100% no visualizador de PDF: 210mm em px CSS (96dpi).
 const A4_WIDTH_PX = 794;
@@ -70,6 +70,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
     const [preview, setPreview] = useState<{ url: string; truncated: boolean } | null>(null);
     const [confirmLeave, setConfirmLeave] = useState(false);
     // Só no celular (<sm): alterna Editar | Visualizar em vez de empilhar formulário e PDF.
+    const [pdfReady, setPdfReady] = useState(false);
     const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
     const previewUrl = useRef<string | null>(null);
     // "width" = página ocupando a largura do painel (padrão); "page" = página inteira; número = % fixo.
@@ -94,6 +95,10 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
             document.removeEventListener("keydown", close);
         };
     }, []);
+
+    const closeMenu = () => {
+        if (menuRef.current) menuRef.current.open = false;
+    };
 
     const payload: CreateResumeInput = useMemo(
         () => ({
@@ -236,7 +241,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
             <div className="mb-4 flex shrink-0 flex-col gap-3 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
                     <button type="button" onClick={leave} aria-label="Voltar para currículos" className={`${toolButton} border-line-strong text-slate-300 hover:border-slate-500`}>
-                        <ArrowLeft size={15} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+                        <ArrowLeft size={15} className="transition-transform duration-base group-hover:-translate-x-0.5" />
                     </button>
                     <h1 className="text-xl sm:text-[26px]" style={{ fontWeight: 700, margin: 0, letterSpacing: "-0.02em" }}>
                         {readOnly ? "Visualizar currículo" : resumeId ? "Editar currículo" : "Novo currículo"}
@@ -248,7 +253,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     {resumeId && (
                         <Link href={`/curriculos/analisar?resume=${resumeId}`} className={`${toolButton} ${toolFull} order-last col-span-2 sm:order-none sm:col-span-1`}>
-                            <Sparkles size={15} className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
+                            <Sparkles size={15} className="transition-transform duration-slow group-hover:rotate-12 group-hover:scale-110" />
                             Analisar com IA
                         </Link>
                     )}
@@ -259,18 +264,18 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                             {menuBusy ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} className={toolIcon} />}
                             <span className="sm:hidden">Duplicar</span>
                             <span className="hidden sm:inline">Duplicar e traduzir</span>
-                            <ChevronDown size={14} className="transition-transform duration-200 group-open/menu:rotate-180" />
+                            <ChevronDown size={14} className="transition-transform duration-base group-open/menu:rotate-180" />
                         </summary>
                         {/* dropdown-in (globals.css) toca a cada abertura: o painel só existe com o <details> aberto */}
-                        <div className="absolute left-0 z-20 mt-2 w-[min(18rem,calc(100vw-2rem))] origin-top-left animate-[dropdown-in_0.16s_ease-out] sm:left-auto sm:right-0 sm:w-72 sm:origin-top-right rounded-xl border border-line-strong bg-surface/95 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur">
-                            <button type="button" className={menuItem} disabled={!!busy} onClick={duplicate}>
+                        <div className="absolute left-0 z-20 mt-2 w-[min(18rem,calc(100vw-2rem))] origin-top-left animate-scale-in sm:left-auto sm:right-0 sm:w-72 sm:origin-top-right rounded-xl border border-line-strong bg-surface/95 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur">
+                            <button type="button" className={menuItem} disabled={!!busy} onClick={() => { closeMenu(); void duplicate(); }}>
                                 <Copy size={14} className={menuIcon} /> Duplicar
                             </button>
                             {resumeLanguages.map((lang) => (
-                                <button key={lang} type="button" className={menuItem} disabled={!!busy} onClick={() => translate(lang)}>
+                                <button key={lang} type="button" className={menuItem} disabled={!!busy} onClick={() => { closeMenu(); void translate(lang); }}>
                                     <Languages size={14} className={menuIcon} />
                                     Duplicar em {resumeLanguageLabels[lang]} com IA
-                                    <span className="ml-auto rounded-full px-2 py-0.5 text-xs text-slate-500 transition-colors duration-150 group-hover/item:bg-blue-500/20 group-hover/item:text-blue-200">
+                                    <span className="ml-auto rounded-full px-2 py-0.5 text-xs text-slate-500 transition-colors duration-fast group-hover/item:bg-blue-500/20 group-hover/item:text-blue-200">
                                         {RESUME_TRANSLATION_COST} cr
                                     </span>
                                 </button>
@@ -279,7 +284,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                     </details>
 
                     <button type="button" onClick={() => downloadResumePdf(previewResume)} className={`${toolButton} ${toolFull}`}>
-                        <Download size={15} className="transition-transform duration-200 group-hover:translate-y-0.5" />
+                        <Download size={15} className="transition-transform duration-base group-hover:translate-y-0.5" />
                         Baixar PDF
                     </button>
                     {readOnly ? (
@@ -311,7 +316,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                         role="tab"
                         aria-selected={mobileTab === tab}
                         onClick={() => setMobileTab(tab)}
-                        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-colors ${mobileTab === tab ? "bg-blue-500/15 text-blue-300" : "text-slate-300"}`}
+                        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition-colors duration-base ease-motion ${mobileTab === tab ? "bg-blue-500/15 text-blue-300" : "text-slate-300"}`}
                     >
                         {tab === "edit" ? (readOnly ? "Dados" : "Editar") : "Visualizar"}
                         {tab === "preview" && preview?.truncated && <AlertTriangle size={14} className="text-amber-300" aria-label="Currículo passou de 1 página" />}
@@ -320,7 +325,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
             </div>
 
             <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-2">
-                <div className={`min-w-0 xl:overflow-y-auto xl:pr-3 ${mobileTab === "preview" ? "max-sm:hidden" : ""}`}>
+                <div className={`min-w-0 animate-fade-in xl:overflow-y-auto xl:pr-3 ${mobileTab === "preview" ? "max-sm:hidden" : ""}`}>
                     {notice}
                     <FormErrorBanner errors={apiErrors} />
 
@@ -413,7 +418,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                     )}
                 </div>
 
-                <div className={`flex min-w-0 flex-col gap-3 xl:min-h-0 ${mobileTab === "edit" ? "max-sm:hidden" : ""}`}>
+                <div className={`flex min-w-0 animate-fade-in flex-col gap-3 xl:min-h-0 ${mobileTab === "edit" ? "max-sm:hidden" : ""}`}>
                     {preview?.truncated && (
                         <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
                             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
@@ -449,7 +454,7 @@ export function ResumeEditor({ resumeId, initial, notice, readOnly = false }: { 
                     <div ref={previewBox} className="h-[70vh] sm:h-[80vh] overflow-hidden rounded-xl border border-line-strong bg-[#525659] xl:h-auto xl:min-h-0 xl:flex-1">
                         {preview ? (
                             // key: o visualizador nativo ignora mudança só no #hash; remonta para aplicar o zoom.
-                            <iframe key={`${preview.url}-${zoom}`} src={`${preview.url}#toolbar=0&navpanes=0&${viewerParams}`} title="Pré-visualização do currículo" className="h-full w-full" />
+                            <iframe key={`${preview.url}-${zoom}`} src={`${preview.url}#toolbar=0&navpanes=0&${viewerParams}`} title="Pré-visualização do currículo" onLoad={() => setPdfReady(true)} className={`h-full w-full transition-opacity duration-base ease-motion ${pdfReady ? "opacity-100" : "opacity-0"}`} />
                         ) : (
                             <div className="flex h-full items-center justify-center text-sm text-slate-300">Gerando pré-visualização...</div>
                         )}

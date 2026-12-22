@@ -21,13 +21,15 @@ export function AbTestCard({
     abTest,
     onView,
     onDelete,
+    index = 0,
 }: {
     abTest: AbTest;
     onView: (abTest: AbTest) => void;
     onDelete: (abTest: AbTest) => void;
+    index?: number;
 }) {
     return (
-        <div className="rounded-2xl border border-line bg-surface p-5">
+        <div style={{ "--i": Math.min(index, 8) } as React.CSSProperties} className="animate-slide-up rounded-2xl border border-line bg-surface p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-300">

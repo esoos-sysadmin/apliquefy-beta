@@ -24,9 +24,30 @@ export function NeedsUserBanner() {
 
     const waiting = (data?.data.history ?? []).filter((a) => a.needsUserUntil && new Date(a.needsUserUntil).getTime() > now);
     const first = waiting[0];
+
+    // aparece uma vez (colapsado -> aberto); a revalidação de 30 s só troca o texto, o elemento é o mesmo
+    const [open, setOpen] = useState(false);
+    const present = !!first;
+    useEffect(() => {
+        if (!present) {
+            setOpen(false);
+            return;
+        }
+        let raf2 = 0;
+        const raf1 = requestAnimationFrame(() => {
+            raf2 = requestAnimationFrame(() => setOpen(true));
+        });
+        return () => {
+            cancelAnimationFrame(raf1);
+            cancelAnimationFrame(raf2);
+        };
+    }, [present]);
+
     if (!first) return null;
 
     return (
+        <div className="collapsible" data-open={open}>
+        <div className={open ? "animate-fade-in" : "opacity-0"}>
         <div role="status" className="mb-6 flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-fg sm:flex-row sm:items-center sm:justify-between">
             <span>
                 {waiting.length === 1
@@ -40,6 +61,8 @@ export function NeedsUserBanner() {
             >
                 Concluir
             </Link>
+        </div>
+        </div>
         </div>
     );
 }

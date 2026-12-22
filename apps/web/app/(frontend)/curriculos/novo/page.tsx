@@ -19,6 +19,7 @@ export default function NovoResumePage() {
     const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
     const [step, setStep] = useState<Step>("choose");
     const [fileName, setFileName] = useState("");
+    const [readProgress, setReadProgress] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { importResume } = useResumes();
 
@@ -34,6 +35,14 @@ export default function NovoResumePage() {
             setDraft(null); // rascunho corrompido: volta para a escolha
         }
     }, []);
+
+    // barra do "lendo": sem progresso real da API, avança em direção a 92% e desacelera
+    useEffect(() => {
+        if (step !== "reading") return;
+        setReadProgress(6);
+        const id = setInterval(() => setReadProgress((p) => p + (92 - p) * 0.08), 500);
+        return () => clearInterval(id);
+    }, [step]);
 
     async function importFile(file: File) {
         if (step === "reading") return;
@@ -85,15 +94,23 @@ export default function NovoResumePage() {
                 }}
             />
 
-            {isDragging && (
-                <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sunken/85 px-4 backdrop-blur-sm">
-                    <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-surface px-5 py-10 text-center">
-                        <Upload size={34} className="text-accent-text" />
-                        <p className="text-lg font-semibold">Solte para importar</p>
-                        <p className="text-sm text-muted">PDF ou DOCX, até 10 MB</p>
-                    </div>
+            {/* sempre montado: opacity/visibility transicionam a entrada e a saída (visibility some do foco/leitor) */}
+            <div
+                aria-hidden={!isDragging}
+                className={`pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sunken/85 px-4 backdrop-blur-sm transition-[opacity,visibility] duration-base ease-motion ${
+                    isDragging ? "visible opacity-100" : "invisible opacity-0"
+                }`}
+            >
+                <div
+                    className={`flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-accent/60 bg-surface px-5 py-10 text-center transition-transform duration-base ease-motion ${
+                        isDragging ? "scale-100" : "scale-95"
+                    }`}
+                >
+                    <Upload size={34} className="text-accent-text" />
+                    <p className="text-lg font-semibold">Solte para importar</p>
+                    <p className="text-sm text-muted">PDF ou DOCX, até 10 MB</p>
                 </div>
-            )}
+            </div>
 
             <Link href="/curriculos" className="inline-flex h-11 items-center gap-2 self-start text-sm font-semibold text-accent-text hover:underline">
                 <ArrowLeft size={18} aria-hidden />
@@ -101,7 +118,7 @@ export default function NovoResumePage() {
             </Link>
 
             {step === "choose" && (
-                <>
+                <div key="choose" className="flex animate-slide-up flex-col gap-7">
                     <header className="flex flex-col gap-2.5">
                         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">Como você quer começar?</h1>
                         <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-[17px]">
@@ -164,11 +181,11 @@ export default function NovoResumePage() {
                     <p className="text-sm leading-relaxed text-muted">
                         Importou e algo veio errado? Tudo fica editável antes de salvar, e você pode mudar depois quando quiser.
                     </p>
-                </>
+                </div>
             )}
 
             {step === "import" && (
-                <>
+                <div key="import" className="flex animate-slide-up flex-col gap-7">
                     <header className="flex flex-col gap-2.5">
                         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">Importe seu currículo</h1>
                         <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-[17px]">
@@ -201,11 +218,11 @@ export default function NovoResumePage() {
                             Prefiro criar do zero
                         </button>
                     </div>
-                </>
+                </div>
             )}
 
             {step === "reading" && (
-                <div role="status" aria-live="polite" className="flex flex-col gap-7">
+                <div key="reading" role="status" aria-live="polite" className="flex animate-fade-in flex-col gap-7">
                     <header className="flex flex-col gap-2.5">
                         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">Lendo seu currículo…</h1>
                         <p className="text-base leading-relaxed text-muted sm:text-[17px]">Leva alguns segundos. Não feche esta aba.</p>
@@ -219,7 +236,7 @@ export default function NovoResumePage() {
                             </div>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-overlay">
-                            <div className="h-full w-2/3 animate-pulse rounded-full bg-accent" />
+                            <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-motion" style={{ width: `${readProgress}%` }} />
                         </div>
                     </div>
                 </div>

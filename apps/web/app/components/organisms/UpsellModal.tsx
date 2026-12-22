@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Check, ExternalLink, Sparkles, Zap } from "lucide-react"
 import { CREDIT_PACKAGES, formatBRL, getNextPlan, getPlanBySlug, type CreditPackage } from "../../lib/constants/plans"
 import { useSubscription } from "../../hooks/use-subscription"
 import { useCredits } from "../../hooks/use-credits"
 import { useActionLock } from "../../hooks/use-action-lock"
+import { usePresence } from "../../hooks/use-presence"
 import { ModalShell } from "../molecules/ModalShell"
 import { packageHighlights } from "../molecules/CreditPackageCard"
 import { UpgradeConfirmDialog } from "./UpgradeConfirmDialog"
@@ -23,8 +24,18 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
     const { busy, run } = useActionLock()
     const [confirming, setConfirming] = useState(false)
     const [buying, setBuying] = useState<CreditPackage | null>(null)
+    // saída animada: o pai fecha (open=false), a casca toca *-out e só então desmontamos
+    const { mounted, closing } = usePresence(open, 280)
+    // depois da 1ª troca de tela (principal / pacote / upgrade) o fundo não repete a entrada; só o corpo faz fade
+    const [swapped, setSwapped] = useState(false)
+    useEffect(() => {
+        if (mounted) return
+        setConfirming(false)
+        setBuying(null)
+        setSwapped(false)
+    }, [mounted])
 
-    if (!open) return null
+    if (!mounted) return null
 
     const currentPlan = getPlanBySlug(currentPlanSlug)
     const nextPlan = getNextPlan(currentPlanSlug)
@@ -39,18 +50,18 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
         return <UpgradeConfirmDialog
                 currentPlanSlug={currentPlanSlug}
                 targetPlan={offer}
+                closing={closing}
+                instant={swapped}
                 onClose={() => setConfirming(false)}
-                onUpgraded={() => {
-                    setConfirming(false)
-                    onClose()
-                }}
+                onUpgraded={onClose}
             />
     }
 
     // confirmação antes de ir ao checkout do pacote
     if (buying) {
         return (
-            <ModalShell labelledBy="confirmar-pacote-title" onClose={() => !busy && setBuying(null)}>
+            <ModalShell labelledBy="confirmar-pacote-title" onClose={() => !busy && setBuying(null)} closing={closing} instant={swapped}>
+                <div key="buying" className={swapped ? "animate-fade-in" : undefined}>
                 <h2 id="confirmar-pacote-title" className="pr-10 text-xl font-bold text-fg">
                     Comprar {buying.credits.toLocaleString("pt-BR")} créditos?
                 </h2>
@@ -80,12 +91,14 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
                         Voltar
                     </button>
                 </div>
+                </div>
             </ModalShell>
         )
     }
 
     return (
-        <ModalShell labelledBy="sem-creditos-title" onClose={onClose}>
+        <ModalShell labelledBy="sem-creditos-title" onClose={onClose} closing={closing} instant={swapped}>
+            <div key="main" className={swapped ? "animate-fade-in" : undefined}>
             <div className="flex items-center gap-3 pr-10">
                 <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-amber-300">
                     <Zap size={20} />
@@ -124,7 +137,10 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
                     </ul>
                     <button
                         type="button"
-                        onClick={() => setConfirming(true)}
+                        onClick={() => {
+                            setSwapped(true)
+                            setConfirming(true)
+                        }}
                         className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 text-base font-semibold text-white shadow-[0_10px_30px_rgba(122,59,255,0.28)] transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                     >
                         Fazer upgrade para {offer.name}
@@ -165,7 +181,10 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
                 </div>
                 <button
                     type="button"
-                    onClick={() => setBuying(best)}
+                    onClick={() => {
+                        setSwapped(true)
+                        setBuying(best)
+                    }}
                     aria-label={`Comprar ${best.credits} créditos por ${formatBRL(best.priceInCents)}`}
                     className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-sm font-semibold text-white transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
@@ -178,7 +197,10 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
                     <button
                         key={pkg.slug}
                         type="button"
-                        onClick={() => setBuying(pkg)}
+                        onClick={() => {
+                            setSwapped(true)
+                            setBuying(pkg)
+                        }}
                         aria-label={`Comprar ${pkg.credits} créditos por ${formatBRL(pkg.priceInCents)}`}
                         className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong text-sm font-semibold text-fg transition hover:border-accent/50 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
@@ -194,6 +216,7 @@ export function UpsellModal({ open, currentPlanSlug, onClose }: UpsellModalProps
             >
                 Agora não
             </button>
+            </div>
         </ModalShell>
     )
 }

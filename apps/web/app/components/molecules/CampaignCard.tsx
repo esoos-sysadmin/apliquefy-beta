@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { AlertTriangle, BarChart3, BriefcaseBusiness, Loader2, Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { statusConfig } from "../../lib/constants/campaign-status";
 import { getCampaignLocation, getApplicationsCount } from "../../lib/helpers/campaign";
@@ -13,6 +14,8 @@ export function CampaignCard({
     onDelete,
     onToggle,
     toggling = false,
+    index = 0,
+    leaving = false,
 }: {
     campaign: Campaign;
     onView: (campaign: Campaign) => void;
@@ -22,12 +25,19 @@ export function CampaignCard({
     // Só campanhas da nuvem (ats): LinkedIn/InfoJobs ativam pelo desktop, que tem a sessão local.
     onToggle?: (campaign: Campaign) => void;
     toggling?: boolean;
+    /** posição na lista: escalona a entrada (só roda quando o card monta, não a cada revalidação) */
+    index?: number;
+    /** saindo da lista (exclusão): toca o fade-out */
+    leaving?: boolean;
 }) {
+    // se a exclusão falhar o card volta com fade-in suave, sem refazer a entrada em slide-up
+    const hadLeft = useRef(false);
+    if (leaving) hadLeft.current = true;
     const config = statusConfig[campaign.status];
     const applicationsCount = getApplicationsCount(campaign);
 
     return (
-        <article className="rounded-xl border border-line bg-surface p-4 sm:rounded-2xl sm:px-5 sm:py-5 shadow-[0_0_0_1px_rgba(17,24,39,0.15)] transition-colors hover:border-line-strong sm:px-5">
+        <article style={{ "--i": hadLeft.current ? 0 : Math.min(index, 8) } as React.CSSProperties} className={`${leaving ? "animate-fade-out" : hadLeft.current ? "animate-fade-in" : "animate-slide-up"} rounded-xl border border-line bg-surface p-4 sm:rounded-2xl sm:px-5 sm:py-5 shadow-[0_0_0_1px_rgba(17,24,39,0.15)] transition-colors hover:border-line-strong sm:px-5`}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <button
                     type="button"
@@ -42,8 +52,8 @@ export function CampaignCard({
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-3">
                             <h2 className="line-clamp-2 break-words text-base font-semibold text-fg sm:line-clamp-1 sm:text-lg">{campaign.name}</h2>
-                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${config.badgeClassName}`}>
-                                <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${config.dotClassName}`} />
+                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-base ease-motion ${config.badgeClassName}`}>
+                                <span className={`mr-1.5 h-1.5 w-1.5 rounded-full transition-colors duration-base ease-motion ${config.dotClassName}`} />
                                 {config.label}
                             </span>
                             {!campaign.resumeId && (

@@ -73,7 +73,9 @@ function DesktopContent() {
                 ))}
             </div>
 
-            {activeTab === "download" ? <DesktopDownloadTab /> : <DesktopHowItWorksTab />}
+            <div key={activeTab} className="animate-fade-in">
+                {activeTab === "download" ? <DesktopDownloadTab /> : <DesktopHowItWorksTab />}
+            </div>
         </section>
     );
 }

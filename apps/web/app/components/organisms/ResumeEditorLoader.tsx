@@ -56,7 +56,7 @@ export function ResumeEditorLoader({ readOnly = false }: { readOnly?: boolean })
 
     if (error) {
         return (
-            <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div className="animate-fade-in" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <p style={{ color: "rgb(var(--c-rose-400))" }}>Erro ao carregar currículo.</p>
             </div>
         );
@@ -64,7 +64,7 @@ export function ResumeEditorLoader({ readOnly = false }: { readOnly?: boolean })
 
     if (!resume) {
         return (
-            <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div className="animate-fade-in" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <p style={{ color: "rgb(var(--c-muted))" }}>Carregando currículo...</p>
             </div>
         );

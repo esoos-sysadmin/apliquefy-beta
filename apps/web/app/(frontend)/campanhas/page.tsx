@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FlaskConical, Megaphone, Plus, Search } from "lucide-react";
@@ -11,6 +11,7 @@ import { CampaignCardSkeleton } from "../../components/molecules/CampaignCardSke
 import { CampaignParamsModal } from "../../components/organisms/CampaignParamsModal";
 import { AbTestCard } from "../../components/molecules/AbTestCard";
 import { AbTestDetailModal } from "../../components/organisms/AbTestDetailModal";
+import { CampaignPanelHost } from "./painel/campanha-painel";
 import { useCampaigns } from "../../hooks/use-campaigns";
 import { useAbTests } from "../../hooks/use-ab-tests";
 import { AB_TESTS_ENABLED } from "../../lib/constants/features";
@@ -42,6 +43,8 @@ export default function CampaignsPage() {
     const [detailsCampaign, setDetailsCampaign] = useState<Campaign | null>(null);
     const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    // card que está saindo: faz o fade-out antes de a exclusão tirá-lo da lista
+    const [leavingId, setLeavingId] = useState<string | null>(null);
     const [page, setPage] = useState(1);
     const { campaigns, isLoading, error, refetch, deleteCampaign, activateCampaign, pauseCampaign } = useCampaigns();
     const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -89,13 +92,18 @@ export default function CampaignsPage() {
             return;
         }
 
+        // fecha o diálogo antes e só então o card sai: se a API falhar, o card volta sem pisca
+        const { id } = campaignToDelete;
+        setCampaignToDelete(null);
         setIsDeleting(true);
+        setLeavingId(id);
 
         try {
-            await deleteCampaign(campaignToDelete.id);
-            setCampaignToDelete(null);
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise((done) => setTimeout(done, 200));
+            await deleteCampaign(id);
         } finally {
             setIsDeleting(false);
+            setLeavingId(null);
         }
     }
 
@@ -142,7 +150,7 @@ export default function CampaignsPage() {
                 <button
                     type="button"
                     onClick={() => setTab("campaigns")}
-                    className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors duration-base ease-motion ${
                         tab === "campaigns" ? "border-accent text-fg" : "border-transparent text-slate-400 hover:text-slate-200"
                     }`}
                 >
@@ -151,7 +159,7 @@ export default function CampaignsPage() {
                 <button
                     type="button"
                     onClick={() => setTab("ab")}
-                    className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors duration-base ease-motion ${
                         tab === "ab" ? "border-accent text-fg" : "border-transparent text-slate-400 hover:text-slate-200"
                     }`}
                 >
@@ -161,7 +169,7 @@ export default function CampaignsPage() {
             )}
 
             {tab === "campaigns" ? (
-            <>
+            <div key="campaigns" className="flex animate-fade-in flex-col gap-4 sm:gap-6">
             <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-4">
                 <div className="flex flex-col gap-3 lg:flex-row">
                     <label className="group flex h-12 flex-1 items-center gap-3 rounded-xl border border-line-strong bg-sunken px-4 transition-colors focus-within:border-accent/50">
@@ -203,7 +211,7 @@ export default function CampaignsPage() {
 
             <div className="space-y-4">
                 {isLoading ? (
-                    Array.from({ length: 4 }).map((_, index) => <CampaignCardSkeleton key={index} />)
+                    Array.from({ length: 4 }).map((_, index) => <CampaignCardSkeleton key={index} index={index} />)
                 ) : error ? (
                     <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 px-6 py-10 text-center">
                         <p className="text-lg font-semibold text-fg">Não foi possível carregar as campanhas</p>
@@ -217,12 +225,14 @@ export default function CampaignsPage() {
                         </button>
                     </div>
                 ) : visibleCampaigns.length > 0 ? (
-                    visibleCampaigns.map((campaign) => (
+                    visibleCampaigns.map((campaign, index) => (
                         <CampaignCard
                             key={campaign.id}
+                            index={index}
+                            leaving={leavingId === campaign.id}
                             campaign={campaign}
-                            onEdit={(c) => router.push(`/campanhas/${c.id}?aba=editar`)}
-                            onView={(c) => router.push(`/campanhas/${c.id}`)}
+                            onEdit={(c) => router.push(`/campanhas?campanha=${c.id}&modo=editar`)}
+                            onView={(c) => router.push(`/campanhas?campanha=${c.id}`)}
                             onOpenDetails={setDetailsCampaign}
                             onDelete={setCampaignToDelete}
                             onToggle={handleToggle}
@@ -270,9 +280,9 @@ export default function CampaignsPage() {
                     </button>
                 </div>
             </div>
-            </>
+            </div>
             ) : (
-            <>
+            <div key="ab" className="flex animate-fade-in flex-col gap-4 sm:gap-6">
             <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-4">
                 <label className="group flex h-12 items-center gap-3 rounded-xl border border-line-strong bg-sunken px-4 transition-colors focus-within:border-accent/50">
                     <Search size={17} className="text-slate-500 transition-colors group-focus-within:text-slate-300" />
@@ -289,8 +299,8 @@ export default function CampaignsPage() {
                 {isLoadingAb ? (
                     <CampaignCardSkeleton />
                 ) : filteredAbTests.length > 0 ? (
-                    filteredAbTests.map((abTest) => (
-                        <AbTestCard key={abTest.id} abTest={abTest} onView={setActiveAbTest} onDelete={setAbTestToDelete} />
+                    filteredAbTests.map((abTest, index) => (
+                        <AbTestCard key={abTest.id} index={index} abTest={abTest} onView={setActiveAbTest} onDelete={setAbTestToDelete} />
                     ))
                 ) : abTests.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
@@ -312,8 +322,12 @@ export default function CampaignsPage() {
                     </div>
                 )}
             </div>
-            </>
+            </div>
             )}
+
+            <Suspense fallback={null}>
+                <CampaignPanelHost />
+            </Suspense>
 
             {activeAbTest ? (
                 <AbTestDetailModal abTestId={activeAbTest.id} onClose={() => setActiveAbTest(null)} />

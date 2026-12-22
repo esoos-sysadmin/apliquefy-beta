@@ -1,7 +1,8 @@
 "use client";
 
 import { AlertTriangle, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { usePresence } from "../../hooks/use-presence";
 
 interface ConfirmDialogProps {
     open: boolean;
@@ -26,13 +27,42 @@ export function ConfirmDialog({
     onCancel,
     onConfirm,
 }: ConfirmDialogProps) {
-    if (!open) {
+    const ref = useRef<HTMLDivElement>(null);
+    // fica montado até a saída (fade + scale-out) terminar
+    const { mounted, closing } = usePresence(open, 200);
+    const cancelRef = useRef(onCancel);
+    cancelRef.current = onCancel;
+
+    // Esc cancela (em captura: não fecha também o painel/modal por baixo) e o foco entra no diálogo
+    useEffect(() => {
+        if (!open) return;
+        const previous = document.activeElement as HTMLElement | null;
+        ref.current?.focus();
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopImmediatePropagation();
+            cancelRef.current();
+        };
+        document.addEventListener("keydown", onKey, true);
+        return () => {
+            document.removeEventListener("keydown", onKey, true);
+            previous?.focus?.();
+        };
+    }, [open]);
+
+    if (!mounted) {
         return null;
     }
 
     return (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-ap-ink/80 px-4 backdrop-blur-sm">
-            <div className="max-h-full w-full max-w-md overflow-y-auto rounded-[24px] border border-line-strong bg-surface p-5 sm:p-6 shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+        <div className={`fixed inset-0 z-[90] flex items-center justify-center bg-ap-ink/80 px-4 backdrop-blur-sm ${closing ? "pointer-events-none animate-fade-out" : "animate-fade-in"}`}>
+            <div
+                ref={ref}
+                role="alertdialog"
+                aria-modal="true"
+                aria-label={title}
+                tabIndex={-1}
+                className={`max-h-full w-full max-w-md overflow-y-auto rounded-[24px] focus:outline-none ${closing ? "animate-scale-out" : "animate-scale-in"} border border-line-strong bg-surface p-5 sm:p-6 shadow-[0_30px_80px_rgba(0,0,0,0.5)]`}>
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                         <div

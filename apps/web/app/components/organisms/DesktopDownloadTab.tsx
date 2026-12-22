@@ -24,10 +24,11 @@ export function DesktopDownloadTab() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-                {desktopPlatforms.map((platform) => (
+                {desktopPlatforms.map((platform, index) => (
                     <div
                         key={platform.name}
-                        className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-line-strong"
+                        style={{ "--i": index } as React.CSSProperties}
+                        className="flex animate-slide-up flex-col gap-5 rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-line-strong"
                     >
                         <div className="flex items-center gap-4">
                             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-line-strong bg-sunken text-slate-400">

@@ -17,7 +17,8 @@ export function DesktopHowItWorksTab() {
                 {desktopSteps.map((step, index) => (
                     <div
                         key={step.number}
-                        className="flex gap-5 rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-line-strong"
+                        style={{ "--i": index } as React.CSSProperties}
+                        className="flex animate-slide-up gap-5 rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-line-strong"
                     >
                         <div className="flex flex-col items-center">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/20 bg-overlay text-sm font-bold text-blue-400">

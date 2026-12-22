@@ -70,7 +70,7 @@ export function PushToggle() {
             title={denied ? text : undefined}
             className="nav-item flex min-h-[44px] w-full lg:min-h-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:!bg-transparent disabled:hover:!text-muted"
         >
-            {on ? <Bell size={16} /> : <BellOff size={16} />}
+            {on ? <Bell key="on" size={16} className="animate-scale-in" /> : <BellOff key="off" size={16} className="animate-scale-in" />}
             {text}
         </button>
     );

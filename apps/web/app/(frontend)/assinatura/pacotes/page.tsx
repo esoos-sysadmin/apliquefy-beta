@@ -34,16 +34,17 @@ export default function PacotesPage() {
             </div>
 
             {isBlocked && (
-                <p className="flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                <p className="flex animate-fade-in items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
                     <Sparkles size={14} className="shrink-0" />
                     Seus créditos acabaram. Escolha um pacote para continuar.
                 </p>
             )}
 
             <div className="grid gap-4 md:grid-cols-3">
-                {CREDIT_PACKAGES.map((pkg) => (
+                {CREDIT_PACKAGES.map((pkg, index) => (
                     <CreditPackageCard
                         key={pkg.slug}
+                        index={index}
                         pkg={pkg}
                         best={pkg.slug === best.slug}
                         savings={pkg.slug === best.slug ? savings : undefined}
