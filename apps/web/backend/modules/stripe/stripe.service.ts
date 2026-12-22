@@ -18,6 +18,14 @@ import { PurchaseConfirmation } from "../../../app/lib/email/templates/PurchaseC
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 const UPGRADE_LOCK_MS = 2 * 60_000;
 
+/** A Stripe não conhece a assinatura gravada no usuário (apagada ou de outro modo/conta). Não mexemos no banco. */
+const isMissingInStripe = (error: unknown) => (error as { code?: string })?.code === "resource_missing";
+const SUBSCRIPTION_MISSING = {
+    success: false as const,
+    message: "Não achamos sua assinatura no Stripe. Assine de novo pelo plano.",
+    code: "CONFLICT",
+};
+
 export class StripeService {
     /**
      * Creates or retrieves a Stripe customer for a user.
@@ -266,7 +274,13 @@ export class StripeService {
             return { success: false as const, message: "Assinatura não encontrada", code: "NOT_FOUND" };
         }
 
-        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        let subscription: Stripe.Subscription;
+        try {
+            subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        } catch (error) {
+            if (isMissingInStripe(error)) return SUBSCRIPTION_MISSING;
+            throw error;
+        }
         const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
         const item = subscription.items.data.find((i) => getPlanByStripePriceId(i.price.id));
         if (customerId !== user.gatewayCustomerId || !item) {
@@ -409,6 +423,7 @@ export class StripeService {
             );
         } catch (error) {
             console.error("Falha ao fazer upgrade de assinatura:", error);
+            if (isMissingInStripe(error)) return SUBSCRIPTION_MISSING;
             if (error instanceof Stripe.errors.StripeCardError || (error as { statusCode?: number })?.statusCode === 402) {
                 return { success: false, message: "O pagamento não foi aprovado. Atualize o cartão pelo portal e tente de novo.", code: "PAYMENT_FAILED" };
             }
