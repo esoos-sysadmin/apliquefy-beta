@@ -16,7 +16,7 @@ process.env.STRIPE_PRICE_ENTERPRISE = "price_ent"
 
 // require (não import): as env acima precisam existir antes de app/lib/stripe carregar
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { checkUpgrade, effectiveCeilingTier, upgradeCredits } = require("./upgrade-rules") as typeof import("./upgrade-rules")
+const { checkUpgrade, effectiveCeilingTier, upgradeCredits, upgradeErrorStatus } = require("./upgrade-rules") as typeof import("./upgrade-rules")
 const { stripeService } = require("./stripe.service") as typeof import("./stripe.service")
 const { stripe } = require("../../../app/lib/stripe") as typeof import("../../../app/lib/stripe")
 const { prisma } = require("@repo/database") as typeof import("@repo/database")
@@ -201,6 +201,23 @@ describe("upgradeSubscription", () => {
         const ok = await stripeService.upgradeSubscription("u1", "enterprise")
         assert.equal(ok.success, true)
         assert.equal(db.upgradeLockedAt, null)
+    })
+
+    it("assinatura inexistente na Stripe (resource_missing) vira 409 claro, sem tocar no banco, e libera a trava", async () => {
+        const missing = Object.assign(new Error("No such subscription: 'sub_1'"), { code: "resource_missing", statusCode: 404 })
+        const orig = stripe.subscriptions.retrieve
+        Object.assign(stripe.subscriptions, { retrieve: async () => { throw missing } })
+        try {
+            const up = await stripeService.upgradeSubscription("u1", "enterprise")
+            assert.deepEqual(up.success === false && [up.code, upgradeErrorStatus(up.code), /Assine de novo/.test(up.message)], ["CONFLICT", 409, true])
+            const pv = await stripeService.previewUpgrade("u1", "enterprise")
+            assert.deepEqual(pv.success === false && [pv.code, upgradeErrorStatus(pv.code)], ["CONFLICT", 409])
+            assert.equal(db.upgradeLockedAt, null) // trava liberada
+            assert.equal(db.stripeSubscriptionId, "sub_1") // nada apagado
+            assert.equal(calls.update.length, 0)
+        } finally {
+            Object.assign(stripe.subscriptions, { retrieve: orig })
+        }
     })
 
     it("sobe de plano no item existente (preço do servidor, proration) e credita o proporcional uma vez", async () => {
