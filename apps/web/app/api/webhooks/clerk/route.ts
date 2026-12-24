@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "svix";
 import { headers } from "next/headers";
-import { prisma } from "@repo/database";
+import { ensureUser } from "../../../../backend/modules/access/access";
 
 type ClerkUserCreatedEvent = {
     type: "user.created";
     data: {
         id: string;
-        email_addresses: { email_address: string }[];
+        primary_email_address_id?: string | null;
+        email_addresses: { id?: string; email_address: string }[];
     };
 };
 
@@ -27,8 +28,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: "Headers do svix ausentes" }, { status: 400 });
     }
 
-    const payload = await request.json();
-    const body = JSON.stringify(payload);
+    // a assinatura Svix vale sobre os bytes exatos recebidos: verifica o texto cru, só depois faz parse
+    const body = await request.text();
 
     const wh = new Webhook(WEBHOOK_SECRET);
 
@@ -45,22 +46,14 @@ export async function POST(request: Request) {
     }
 
     if (event.type === "user.created") {
-        const { id, email_addresses } = event.data;
-        const email = email_addresses[0]?.email_address;
+        const { id, email_addresses, primary_email_address_id } = event.data;
+        const email = (email_addresses.find((e) => e.id === primary_email_address_id) ?? email_addresses[0])?.email_address;
 
         if (!email) {
             return NextResponse.json({ message: "Evento de teste, sem email" }, { status: 200 });
         }
 
-        await prisma.user.create({
-            data: {
-                id,
-                email,
-                credits: 0,
-                subscriptionStatus: "pending",
-                gatewayCustomerId: "",
-            },
-        });
+        await ensureUser(id, email);
     }
 
     return NextResponse.json({ message: "ok" }, { status: 200 });

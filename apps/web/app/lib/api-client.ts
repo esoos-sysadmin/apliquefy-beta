@@ -33,6 +33,11 @@ export function createApiClient({ token }: ApiClientOptions) {
         const payload = isJson ? await response.json().catch(() => null) : await response.text().catch(() => null);
 
         if (!response.ok) {
+            // paywall (proxy.ts): sem assinatura ativa, o app inteiro volta para a escolha de plano
+            // (402 também é usado para pagamento recusado/sem saldo: só o código do paywall redireciona)
+            if (typeof payload === "object" && payload && "code" in payload && payload.code === "SUBSCRIPTION_REQUIRED" && typeof window !== "undefined") {
+                window.location.assign("/planos");
+            }
             const message =
                 typeof payload === "object" && payload && "message" in payload
                     ? String(payload.message)
