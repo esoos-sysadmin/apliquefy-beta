@@ -1,4 +1,6 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkClient, clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { NextResponse } from 'next/server';
+import { paywallDecision, SUBSCRIPTION_REQUIRED, userHasActivePlan } from './backend/modules/access/access';
 
 const isPublicRoute = createRouteMatcher([
   '/login(.*)',
@@ -10,7 +12,6 @@ const isPublicRoute = createRouteMatcher([
   '/politica-de-privacidade',
   '/termos-de-servico',
   '/api/webhooks(.*)',
-  '/api/test(.*)',
   '/api/checkout/onboarding(.*)',
   '/api/desktop-auth(.*)',
   '/desktop-auth(.*)',
@@ -22,9 +23,19 @@ const isPublicRoute = createRouteMatcher([
 ])
 
 export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
-    await auth.protect()
-  }
+  if (isPublicRoute(req)) return
+
+  const { userId } = await auth.protect()
+
+  // Paywall: sem assinatura ativa só passa o que paywallDecision libera. Também cria a linha em `users`
+  // se o webhook do Clerk não chegou (senão currículo/campanha quebram na FK).
+  const active = await userHasActivePlan(userId, async () => {
+    const u = await (await clerkClient()).users.getUser(userId)
+    return (u.primaryEmailAddress ?? u.emailAddresses[0])?.emailAddress
+  })
+  const decision = paywallDecision(req.nextUrl.pathname, active)
+  if (decision === 'redirect') return NextResponse.redirect(new URL('/planos', req.url))
+  if (decision === 'deny') return NextResponse.json(SUBSCRIPTION_REQUIRED, { status: 402 })
 })
 
 export const config = {

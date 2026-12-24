@@ -9,6 +9,9 @@ Sentry.init({
     release: process.env.VERCEL_GIT_COMMIT_SHA,
     enabled: Boolean(process.env.SENTRY_DSN_WEB) && process.env.NODE_ENV === "production",
 
+    // As rotas da API capturam o erro, dão console.error e devolvem 500: sem isto o Sentry nunca vê.
+    integrations: [Sentry.captureConsoleIntegration({ levels: ["error"] })],
+
     sendDefaultPii: false,
     tracesSampleRate: 0,
 

@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { prisma } from "@repo/database";
 import { stripe } from "../../../app/lib/stripe";
+import { ensureUser } from "../access/access";
 import {
     getPackageBySlug,
     getPackageStripePriceId,
@@ -33,6 +34,7 @@ export class StripeService {
      */
     async ensureStripeCustomer(userId: string, email: string): Promise<string> {
         const user = await prisma.user.findUnique({ where: { id: userId } });
+        if (!user) await ensureUser(userId, email); // webhook do Clerk atrasado: sem a linha o update abaixo quebra
 
         if (user?.gatewayCustomerId) {
             return user.gatewayCustomerId;
@@ -111,8 +113,8 @@ export class StripeService {
 
         const user = await prisma.user.findUnique({ where: { id: userId } });
 
-        if (user?.subscriptionStatus === "canceled") {
-            return { success: false, message: "Não é possível comprar créditos avulsos com assinatura cancelada", code: "FORBIDDEN" };
+        if (user?.subscriptionStatus !== "active") {
+            return { success: false, message: "Créditos avulsos só para quem tem assinatura ativa. Assine um plano primeiro.", code: "FORBIDDEN" };
         }
 
         const customerId = await this.ensureStripeCustomer(userId, email);

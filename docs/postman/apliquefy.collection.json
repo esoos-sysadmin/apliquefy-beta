@@ -44,24 +44,6 @@
   ],
   "item": [
     {
-      "name": "Test",
-      "item": [
-        {
-          "name": "Health Check",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/test",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "test"]
-            },
-            "description": "Verifica se a API está respondendo."
-          }
-        }
-      ]
-    },
-    {
       "name": "Resumes",
       "item": [
         {
