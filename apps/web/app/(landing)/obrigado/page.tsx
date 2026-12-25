@@ -1,9 +1,11 @@
 import { CheckCircle2, ArrowRight } from "lucide-react"
 import Link from "next/link"
+import { SessionBar } from "../../components/molecules/SessionBar"
 
 export default function ObrigadoPage() {
     return (
         <div className="flex min-h-screen flex-col items-center justify-center px-4">
+            <SessionBar />
             <div className="flex w-full max-w-lg flex-col items-center gap-6 text-center">
                 <div className="flex h-20 w-20 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-500/10">
                     <CheckCircle2 className="h-10 w-10 text-emerald-400" />
