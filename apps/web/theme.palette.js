@@ -78,4 +78,6 @@ export const themeColors = twColors;
 export const themeBase = {
   ":root": { ...light, colorScheme: "light" },
   '[data-theme="dark"]': { ...dark, colorScheme: "dark" },
+  // Telas de entrada: no mobile a página inteira é escura (AuthShell), mesmo no tema claro.
+  "@media (max-width: 1023.98px)": { ".force-dark-mobile": { ...dark, colorScheme: "dark" } },
 };

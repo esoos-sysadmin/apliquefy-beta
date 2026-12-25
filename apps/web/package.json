@@ -12,6 +12,7 @@
     "test:integration": "tsx backend/cloud-queue.int.ts"
   },
   "dependencies": {
+    "@clerk/localizations": "^3.37.11",
     "@clerk/nextjs": "^6.36.5",
     "@react-email/components": "^1.0.12",
     "@repo/database": "*",

@@ -53,6 +53,7 @@ export default {
         pop: { "0%": { opacity: "0", transform: "scale(0.7)" }, "60%": { opacity: "1", transform: "scale(1.08)" }, "100%": { transform: "scale(1)" } },
         "grow-y": { from: { transform: "scaleY(0)" }, to: { transform: "scaleY(1)" } },
         "grow-x": { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
+        float: { from: { transform: "translateY(0)" }, to: { transform: "translateY(-8px)" } },
       },
       // Entradas usam `both` + delay opcional (stagger); saídas usam `forwards` (seguram o estado final até desmontar).
       animation: {
@@ -67,6 +68,8 @@ export default {
         pop: "pop var(--motion-slow) var(--ease-motion) both",
         "grow-y": "grow-y var(--motion-slow) var(--ease-motion) calc(var(--i, 0) * var(--motion-stagger)) both",
         "grow-x": "grow-x var(--motion-slow) var(--ease-motion) both",
+        // Decorativa (chips da tela de login): vai e volta devagar; o reduced-motion global a congela.
+        float: "float 6s ease-in-out infinite alternate",
       },
     },
   },

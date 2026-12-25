@@ -1,4 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
+import { AuthShell } from "../../../components/organisms/AuthShell";
+import { authAppearance } from "../../../components/organisms/auth-appearance";
 
 const DEFAULT_REDIRECT = "/inicio";
 
@@ -27,13 +29,13 @@ export default async function Login({
     }
 
     return (
-        <div className="login flex justify-center mt-4">
-            {/* Cadastro só acontece na compra (/cadastro via checkout): sem o link "Sign up" aqui. */}
+        <AuthShell>
+            {/* Cadastro só acontece na compra (/cadastro via checkout): sem o link "Registre-se" aqui. */}
             <SignIn
                 forceRedirectUrl={redirect}
                 signUpForceRedirectUrl={redirect}
-                appearance={{ elements: { footerAction: { display: "none" } } }}
+                appearance={{ elements: { ...authAppearance.elements, footerAction: { display: "none" } } }}
             />
-        </div>
+        </AuthShell>
     );
 }
