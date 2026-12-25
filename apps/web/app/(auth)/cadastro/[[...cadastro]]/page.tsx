@@ -3,6 +3,8 @@
 import { SignUp } from "@clerk/nextjs"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
+import { AuthShell } from "../../../components/organisms/AuthShell"
+import { authAppearance } from "../../../components/organisms/auth-appearance"
 
 /** Nome e e-mail que a pessoa já deu no funil /lp (sessionStorage da aba), para não digitar de novo. */
 function lpContact(): { emailAddress?: string; firstName?: string } {
@@ -30,8 +32,8 @@ export default function Cadastro() {
     const afterSignUpUrl = checkoutQuery ? `/api/checkout/onboarding?${checkoutQuery}` : "/inicio"
 
     return (
-        <div className="cadastro flex justify-center mt-4">
-            <SignUp forceRedirectUrl={afterSignUpUrl} signInForceRedirectUrl={afterSignUpUrl} initialValues={initialValues} />
-        </div>
+        <AuthShell>
+            <SignUp forceRedirectUrl={afterSignUpUrl} signInForceRedirectUrl={afterSignUpUrl} initialValues={initialValues} appearance={authAppearance} />
+        </AuthShell>
     )
 }
